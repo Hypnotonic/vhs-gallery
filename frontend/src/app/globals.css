@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+:root {
+  --color-paper-100: #EDE6D6;
+  --color-paper-200: #E3DAC6;
+  --color-ink-900: #1C1A17;
+  --color-ink-800: #242220;
+
+  --color-red-500: #E4432B;
+  --color-orange-500: #F0954D;
+  --color-yellow-500: #F5C542;
+  --color-cyan-500: #2BAFAA;
+
+  --color-muted-700: #4A463E;
+  --color-muted-500: #8A857A;
+  --color-muted-300: #B9B4A8;
+
+  --background: var(--color-paper-100);
+  --background-secondary: var(--color-paper-200);
+  --background-inverted: var(--color-ink-900);
+
+  --foreground: var(--color-ink-900);
+  --foreground-muted: var(--color-muted-700);
+  --foreground-subtle: var(--color-muted-500);
+  --foreground-inverted: var(--color-paper-100);
+  --foreground-inverted-muted: var(--color-muted-300);
+
+  --accent: var(--color-red-500);
+  --accent-secondary: var(--color-cyan-500);
+  --accent-tertiary: var(--color-orange-500);
+  --accent-quaternary: var(--color-yellow-500);
+
+  --border: rgba(28, 26, 23, 0.14);
+  --scanline: rgba(28, 26, 23, 0.025);
+}
+
+.dark {
+  --background: var(--color-ink-900);
+  --background-secondary: var(--color-ink-800);
+  --background-inverted: var(--color-paper-100);
+
+  --foreground: var(--color-paper-100);
+  --foreground-muted: var(--color-muted-300);
+  --foreground-subtle: var(--color-muted-500);
+  --foreground-inverted: var(--color-ink-900);
+  --foreground-inverted-muted: var(--color-muted-700);
+
+  /* акценты можно оставить теми же, либо чуть поднять яркость под тёмный фон */
+  --accent: #FF5A42;
+  --accent-secondary: #39E6E0;
+  --accent-tertiary: var(--color-orange-500);
+  --accent-quaternary: var(--color-yellow-500);
+
+  --border: rgba(237, 230, 214, 0.14);
+  --scanline: rgba(255, 255, 255, 0.035);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-background-inverted: var(--background-inverted);
+
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-foreground-subtle: var(--foreground-subtle);
+  --color-foreground-inverted: var(--foreground-inverted);
+  --color-foreground-inverted-muted: var(--foreground-inverted-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-tertiary: var(--accent-tertiary);
+  --color-accent-quaternary: var(--accent-quaternary);
+
+  --color-border: var(--border);
+  --color-scanline: var(--scanline);
+
+  --font-display: var(--font-bebas-neue);
+  --font-mono-vhs: var(--font-space-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-mono-vhs), monospace;
+}
+
+.scanline-overlay::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-scanline) 0px,
+    var(--color-scanline) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
