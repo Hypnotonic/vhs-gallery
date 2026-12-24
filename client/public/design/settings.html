@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account — VHS Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* same tokens as g3.html and auth.html */
+  :root{
+    --paper:#EDE6D6; --ink:#1C1A17; --room:#1B1310;
+    --wood:#6B4128; --wood-dark:#3A2216;
+    --yellow:#F5C542; --orange:#F0954D; --red:#E4432B; --cyan:#2BAFAA;
+    --soft:#CDBFA9; --muted:#4A463E; --error:#A82613;
+    --glow:#F0954D; --row:304px;
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+    --osd:'VT323',Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  body{min-height:100vh; overflow-x:hidden; background:linear-gradient(#231815,#1B1310 70%,#130D0B); color:var(--paper); font-family:var(--mono);}
+  a{color:inherit;}
+  button,input{font:inherit; color:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:4px;}
+  .wrap{width:min(1160px, 100% - 48px); margin-inline:auto;}
+
+  .scan,.grain{position:fixed; pointer-events:none;}
+  .scan{inset:0; z-index:40; background:repeating-linear-gradient(to bottom, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
+  .grain{inset:-200px; z-index:41; opacity:.065; background-image:var(--noise); animation:grain .7s steps(1) infinite;}
+  @keyframes grain{
+    0%{transform:translate(0,0);} 20%{transform:translate(-70px,40px);} 40%{transform:translate(50px,-90px);}
+    60%{transform:translate(-120px,-30px);} 80%{transform:translate(90px,80px);}
+  }
+  .stripe{height:10px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+
+  nav{position:relative; z-index:1; display:grid; grid-template-columns:1fr auto 1fr; align-items:start;}
+  .links{display:flex; gap:26px; padding-top:14px;}
+  .links:last-child{justify-content:flex-end;}
+  .links a{padding:8px 0 6px; font-size:13px; text-decoration:none; color:var(--soft); border-bottom:2px solid transparent;}
+  .links a:hover{color:var(--yellow);}
+  .links a[aria-current]{color:var(--paper); border-color:var(--yellow);}
+  @media (max-width:600px){nav{gap:12px;} .links{gap:14px;} nav .nav-pill{padding-inline:13px; font-size:20px;}}
+  .nav-pill{
+    grid-column:2; background:var(--paper); color:var(--ink); text-decoration:none; white-space:nowrap;
+    font-family:var(--display); font-size:22px; letter-spacing:1px; padding:14px 28px 11px; border-radius:0 0 10px 10px;
+  }
+
+  main{position:relative; isolation:isolate; padding:44px 0 90px; overflow-x:clip;}
+  .glow{
+    position:absolute; z-index:-1; right:-14%; top:-10%; width:1100px; height:1000px; max-width:150vw;
+    background:var(--glow); opacity:.34; transition:background-color 1.2s ease;
+    -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  }
+
+  .head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px 40px; flex-wrap:wrap;}
+  h1{
+    font-family:var(--display); font-weight:400; font-size:clamp(50px,6.4vw,84px); line-height:.94; overflow-wrap:anywhere;
+    text-shadow:.026em 0 0 rgba(228,67,43,.75), -.026em 0 0 rgba(43,175,170,.75);
+  }
+  .count{margin-top:12px; font-size:14px; color:var(--soft);}
+  .btn{
+    display:inline-block; border:0; border-radius:4px; background:#D2371F; color:#fff;
+    font-weight:700; font-size:15px; padding:16px 24px; transition:background .2s, color .2s;
+  }
+  .btn:hover{background:var(--yellow); color:var(--ink);}
+  /* ---------- label editor ---------- */
+  dialog{margin:auto; border:0; background:none; color:var(--ink); width:min(500px, 100% - 28px); max-height:calc(100dvh - 28px); overflow:auto;}
+  dialog::backdrop{background:rgba(12,7,5,.8);}
+  /* a dialog opens above the page film, so the paper has its own faint, still texture */
+  .insert,.tape{color:var(--ink);}
+  .insert{position:relative; background:#E2D9C5; border-radius:3px; overflow:hidden; box-shadow:0 26px 60px rgba(0,0,0,.6);}
+  .insert form{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2)), repeating-linear-gradient(91deg,rgba(90,60,30,.035) 0 1px,transparent 1px 7px);}
+  .insert .scan,.insert .grain{position:absolute; inset:0;}
+  .insert .grain{opacity:.04; animation:none;}
+  .insert :focus-visible{outline-color:#13716D; outline-offset:2px;}
+  .preview{padding:28px 0 0; background:#1F1511;}
+  .tape{
+    width:min(270px,72%); margin:0 auto; aspect-ratio:187/104; padding:15px 15px 0;
+    border-radius:6px 6px 3px 3px; background:#292421; box-shadow:inset 0 0 0 1px #3A3430, inset 0 -8px 0 #1A1614;
+  }
+  .sticker{display:block; background:#E2D9C5; border-radius:2px; overflow:hidden; border-top:8px solid var(--c);}
+  .sticker b{display:block; font-family:var(--hand); font-weight:400; font-size:20px; line-height:1.2; padding:5px 10px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sticker span{display:flex; justify-content:space-between; font-size:12px; padding:1px 10px 5px;}
+  .window{display:flex; justify-content:space-between; align-items:center; width:64%; height:31%; margin:5% auto 0; padding:0 5%; background:#0D0B0A; border-radius:4px; box-shadow:inset 0 0 0 1px #4A433E;}
+  .reel{height:80%; aspect-ratio:1; border-radius:50%; border:3px solid #ADA493; background:conic-gradient(#ADA493 0 12%, #2B2522 0 33%, #ADA493 0 45%, #2B2522 0 67%, #ADA493 0 79%, #2B2522 0);}
+  .plank{height:14px; background:linear-gradient(#8A5735,var(--wood) 30%,var(--wood-dark));}
+  form,.insert .body{padding:28px 32px 30px;}
+  .insert .body{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2));}
+  .insert .problem{font-size:14px; line-height:1.6; margin-bottom:18px;}
+  .insert .screen{aspect-ratio:3/2;} .insert .screen canvas{display:block; width:100%; height:100%; object-fit:contain;} .insert .screen::after{background:none;}
+  .tick{display:flex; align-items:center; gap:10px; font-size:14px; padding:4px 0; cursor:pointer;} .tick input{width:20px; height:20px; accent-color:var(--ink);}
+  .bar{height:12px; margin:12px 0 14px; background:var(--ink); border-radius:2px; overflow:hidden;} .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red)); transition:width .3s;}
+  form h2,.insert .body h2{overflow-wrap:anywhere; font-family:var(--display); font-weight:400; font-size:42px; line-height:1; margin-bottom:22px;}
+  .field{margin-bottom:20px; border:0;}
+  .field label,.field legend{display:block; font-size:14px; font-weight:700; margin-bottom:7px;}
+  /* filled in by hand, on a ruled line */
+  .field > input{width:100%; height:46px; padding:0 2px; font-size:17px; background:none; border:0; border-bottom:2px solid var(--ink); border-radius:0;}
+  .field > #fName{font-family:var(--hand); font-size:25px;}
+  .insert .btn{background:#B5341F; border-radius:3px;}
+  .field > input[aria-invalid="true"]{border-color:var(--error);}
+  .bad{font-size:13px; font-weight:700; color:var(--error); margin-top:7px;}
+  .choice{display:flex; flex-wrap:wrap; gap:8px;}
+  .choice label{position:relative; margin:0; font-weight:400;}
+  .choice input{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;}
+  .choice span{display:block; font-size:14px; padding:9px 13px; border:1px solid #6B6254; border-radius:2px;}
+  .choice input:checked + span{background:var(--ink); color:var(--paper);}
+  .choice input:focus-visible + span{outline:3px solid #13716D; outline-offset:2px;}
+  .choice.colors span{width:48px; height:36px; padding:0; background:var(--c) !important; filter:saturate(.8) brightness(.95);}
+  .choice.colors input:checked + span{box-shadow:inset 0 0 0 4px #E2D9C5; border:2px solid var(--ink);}
+  .actions{display:flex; align-items:center; gap:24px; margin-top:26px;}
+  .actions .btn{flex:1;}
+  .cols{display:grid; grid-template-columns:minmax(0,560px) minmax(0,440px); justify-content:space-between; gap:56px; align-items:start; margin-top:34px;}
+  .cols .insert{box-shadow:0 26px 50px rgba(0,0,0,.45);}
+  .cols form + form{border-top:2px dashed #A89A82;}
+  form h2{font-size:34px; margin-bottom:18px;}
+  form .btn{padding:14px 22px;}
+  .insert .btn:hover{background:var(--ink); color:#fff;}
+  .foot{display:flex; align-items:center; gap:18px; margin-top:24px;}
+  .saved{font-size:14px; font-weight:700; color:#1F5C38;}
+  .hint{font-size:13px; line-height:1.6; color:var(--muted); margin-top:7px;}
+  .side h2{font-family:var(--display); font-weight:400; font-size:34px; line-height:1;}
+  .side p{font-size:14px; line-height:1.7; color:var(--soft); margin-top:12px;}
+  .side .tape{width:100%; aspect-ratio:187/104; padding:22px 22px 0; margin-top:20px;}
+  .side .sticker b{font-size:26px; padding-top:8px;} .side .sticker span{font-size:13px; padding-bottom:9px;}
+  .side .window{position:relative; width:74%; height:38%; padding:0 9%; overflow:hidden;}
+  .side .reel{position:relative; z-index:1; height:44%;}
+  /* photos fill the right reel, free space is left on the left one */
+  .wound{position:absolute; top:50%; aspect-ratio:1; border-radius:50%; background:repeating-radial-gradient(circle,#4A2F22 0 2px,#3A241A 2px 4px); transform:translate(-50%,-50%);}
+  .plank{margin-bottom:34px; height:16px; box-shadow:0 14px 26px rgba(0,0,0,.5);}
+  .out{display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center;}
+  .line{border:1px solid #8B7460; border-radius:4px; background:none; color:var(--paper); text-decoration:none; font-size:14px; padding:13px 20px;}
+  .line:hover{border-color:var(--yellow); color:var(--yellow);}
+  .plain{border:0; background:none; color:var(--soft); font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:10px 0;}
+  .plain:hover{color:var(--yellow);}
+  .cancel{border:0; background:none; font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:8px 0;}
+  .cancel:hover{color:var(--error);}
+  #bye form > p{font-size:15px; line-height:1.7; color:var(--muted); margin-bottom:22px;}
+  @media (max-width:960px){.cols{grid-template-columns:minmax(0,560px); justify-content:center; gap:48px;}}
+  @media (max-width:600px){.wrap{width:calc(100% - 36px);} main{padding-top:32px;} form{padding:26px 20px;}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="scan"></div><div class="grain"></div>
+<div class="stripe"></div>
+<nav class="wrap" aria-label="Main">
+  <div class="links"><a href="shelf.html">Shelf</a><a href="timeline.html">Timeline</a></div>
+  <a class="nav-pill" href="shelf.html">VHS GALLERY</a>
+  <div class="links"><a href="settings.html" aria-current="page">Account</a></div>
+</nav>
+<main>
+  <div class="glow"></div>
+  <div class="wrap">
+    <h1>Account</h1>
+    <div class="cols">
+      <div class="insert">
+        <form id="you" novalidate>
+          <h2>Your label</h2>
+          <div class="field"><label for="fName">Name</label><input id="fName" maxlength="40" autocomplete="name"><p class="bad" hidden></p></div>
+          <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" value="anna@example.com"><p class="bad" hidden></p></div>
+          <div class="foot"><button class="btn">Save</button><span class="saved" role="status"></span></div>
+        </form>
+        <form id="pass" novalidate>
+          <h2>Password</h2>
+          <div class="field"><label for="old">Current password</label><input id="old" type="password" autocomplete="current-password"><p class="bad" hidden></p></div>
+          <div class="field"><label for="fresh">New password</label><input id="fresh" type="password" autocomplete="new-password"><p class="hint">At least 8 characters.</p><p class="bad" hidden></p></div>
+          <div class="foot"><button class="btn">Change password</button><span class="saved" role="status"></span></div>
+        </form>
+        <form id="look">
+          <h2>New photos</h2>
+          <fieldset class="field"><legend>Look to start with</legend><div class="choice" id="looks"></div><p class="hint">You can still change it for each upload. The original photo is always kept.</p></fieldset>
+          <span class="saved" role="status"></span>
+        </form>
+      </div>
+      <div class="side">
+        <h2>Tape left</h2>
+        <p id="left"></p>
+        <div class="tape" role="img" id="store" style="--c:var(--orange)">
+          <span class="sticker"><b id="ownerTape"></b><span><i style="font-style:normal" id="used"></i><i style="font-style:normal" id="total"></i></span></span>
+          <span class="window"><span class="wound" id="wLeft"></span><span class="wound" id="wRight"></span><span class="reel"></span><span class="reel"></span></span>
+        </div>
+        <div class="plank"></div>
+        <div class="out"><a class="line" href="auth.html#login">Log out</a><button class="plain" type="button" id="delete">Delete account</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+<dialog id="bye" aria-labelledby="byeTitle"><div class="insert"><div class="scan"></div><div class="grain"></div>
+  <form id="byeForm" novalidate>
+    <h2 id="byeTitle">Erase every tape?</h2>
+    <p>This deletes your account, all tapes and all photos. It can’t be undone.</p>
+    <div class="field"><label for="word">Type ERASE to confirm</label><input id="word" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="bad" hidden></p></div>
+    <div class="actions"><button class="btn">Delete account</button><button class="cancel" type="button" id="keep">Keep my tapes</button></div>
+  </form></div></dialog>
+<script>
+/* Design demo: nothing is sent. Used and total space are example numbers. */
+const $ = id => document.getElementById(id);
+const USED = 3.2, TOTAL = 10;                      // GB
+let owner = 'Anna'; try{ owner = sessionStorage.getItem('vhs-name') || owner; }catch{}
+const keepFor = (k, v) => { try{ sessionStorage.setItem(k, v); }catch{} };
+function drawOwner(){ $('ownerTape').textContent = `${owner}’s tapes`; }
+$('fName').value = owner; drawOwner();
+$('left').textContent = `${(TOTAL - USED).toFixed(1)} GB free. That is what the left reel shows; your photos are on the right one.`;
+$('used').textContent = `${USED} GB used`; $('total').textContent = `of ${TOTAL} GB`;
+$('store').setAttribute('aria-label', `${USED} of ${TOTAL} GB used`);
+[['wLeft', 1 - USED / TOTAL, 17], ['wRight', USED / TOTAL, 83]].forEach(([id, part, x]) => { $(id).style.left = `${x}%`; $(id).style.height = `${30 + 75 * Math.sqrt(part)}%`; });
+
+function bad(id, text){ const p = $(id).parentNode.querySelector('.bad'); p.textContent = text || ''; p.hidden = !text; p.id = id + 'Bad'; $(id).setAttribute('aria-describedby', p.id); $(id).setAttribute('aria-invalid', !!text); return !text; }
+function done(form, text){ const s = form.querySelector('.saved'); s.textContent = text; clearTimeout(s.timer); s.timer = setTimeout(() => { s.textContent = ''; }, 4000); }
+document.querySelectorAll('.field input').forEach(i => i.addEventListener('input', () => { if(i.getAttribute('aria-invalid') === 'true') bad(i.id); }));
+function check(rules){ const failed = rules.filter(([id, text]) => !bad(id, text)); if(failed.length) $(failed[0][0]).focus(); return !failed.length; }
+
+$('you').onsubmit = e => {
+  e.preventDefault(); const name = $('fName').value.trim(), mail = $('email').value.trim();
+  if(!check([['fName', name ? '' : 'Enter a name for the label.'], ['email', !mail ? 'Enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? '' : 'This email looks incomplete. Example: name@site.com']])) return;
+  owner = name; keepFor('vhs-name', name); drawOwner(); done(e.target, 'Saved.');
+};
+$('pass').onsubmit = e => {
+  e.preventDefault(); const n = $('fresh').value.length;
+  if(!check([['old', $('old').value ? '' : 'Enter your current password.'], ['fresh', !n ? 'Enter a new password.' : n < 8 ? `Too short: ${n} of 8 characters.` : '']])) return;
+  e.target.reset(); done(e.target, 'Password changed.');
+};
+let look = 'Original'; try{ look = sessionStorage.getItem('vhs-look') || look; }catch{}
+['Original','Home video','Worn tape'].forEach(x => {
+  const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+  i.type = 'radio'; i.name = 'look'; i.value = x; i.checked = x === look; s.textContent = x; l.append(i, s); $('looks').append(l);
+});
+$('look').onsubmit = e => e.preventDefault();
+$('look').onchange = e => { keepFor('vhs-look', e.target.value); done($('look'), 'Saved.'); };
+
+$('delete').onclick = () => { $('word').value = ''; bad('word'); $('bye').showModal(); };
+$('keep').onclick = () => $('bye').close();
+let pressedOutside = false;
+$('bye').addEventListener('pointerdown', e => { pressedOutside = e.target === $('bye'); });
+$('bye').addEventListener('click', e => { if(pressedOutside && e.target === $('bye')) $('bye').close(); });
+$('byeForm').onsubmit = e => { e.preventDefault(); if(check([['word', $('word').value.trim().toUpperCase() === 'ERASE' ? '' : 'Type the word ERASE.']])) location.href = 'g3.html'; };
+const n = Object.assign(document.createElement('canvas'), {width:180, height:180}), nx = n.getContext('2d');
+const nd = nx.createImageData(180, 180);
+for(let i = 0; i < nd.data.length; i += 4){ nd.data[i] = nd.data[i+1] = nd.data[i+2] = Math.random() * 255; nd.data[i+3] = 255; }
+nx.putImageData(nd, 0, 0);
+document.documentElement.style.setProperty('--noise', `url(${n.toDataURL()})`);
+// a newcomer stays a newcomer when moving between the pages of this demo
+if(location.hash === '#new') document.querySelectorAll('.links a[href^="shelf"],.links a[href^="timeline"]').forEach(a => { a.hash = 'new'; });
+</script>
+</body>
+</html>

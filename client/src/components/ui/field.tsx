@@ -1,0 +1,74 @@
+import { useId, type ComponentProps, type ReactNode } from "react";
+
+interface Props extends ComponentProps<"input"> {
+  label: string;
+  hint?: string;
+  error?: string;
+}
+
+/** A line to fill in, with its label and what is wrong with it. */
+export function Field({ label, hint, error, ...input }: Props) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        {...input}
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error || hint ? `${id}-note` : undefined}
+      />
+      {(error || hint) && (
+        <p id={`${id}-note`} className={error ? "bad" : "hint"}>
+          {error || hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  legend: string;
+  name: string;
+  options: { value: T; text: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  colors?: boolean;
+  children?: ReactNode;
+}
+
+/** One of several stickers. */
+export function Choice<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  colors,
+  children,
+}: ChoiceProps<T>) {
+  const id = useId();
+  return (
+    <fieldset className="field">
+      <legend>{legend}</legend>
+      <div className={colors ? "choice colors" : "choice"}>
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              name={`${name}${id}`}
+              value={option.value}
+              checked={option.value === value}
+              aria-label={colors ? option.text : undefined}
+              onChange={() => onChange(option.value)}
+            />
+            <span style={colors ? { "--c": option.value } : undefined}>
+              {colors ? "" : option.text}
+            </span>
+          </label>
+        ))}
+      </div>
+      {children}
+    </fieldset>
+  );
+}

@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Genre {
+  Family
+  Trip
+  Party
+  Home
+  Random
+}
+
+/// How a photo was recorded. The untouched photo is always kept as well.
+enum Look {
+  Original
+  HomeVideo
+  WornTape
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Lower case
+  email        String   @unique
+  name         String
+  passwordHash String
+  /// The look that new photos start with
+  look         Look     @default(Original)
+  createdAt    DateTime @default(now())
+
+  sessions Session[]
+  resets   PasswordReset[]
+  tapes    Tape[]
+}
+
+model Session {
+  /// SHA-256 of the cookie, so a leaked table opens no accounts
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  /// SHA-256 of the token in the link
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+/// Tapes, photos and songs with `deletedAt` are hidden and can be brought back
+/// until the cleanup removes them for good.
+model Tape {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  genre     Genre
+  date      DateTime  @db.Date
+  color     String
+  shuffle   Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  photos Photo[]
+  songs  Song[]
+
+  @@index([userId, date])
+}
+
+model Photo {
+  id        String    @id @default(uuid()) @db.Uuid
+  tapeId    String    @db.Uuid
+  tape      Tape      @relation(fields: [tapeId], references: [id], onDelete: Cascade)
+  /// The first photo is the cover
+  position  Int
+  look      Look      @default(Original)
+  /// Content type of the original file
+  type      String
+  /// All stored versions together, in bytes
+  size      Int
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([tapeId, position])
+}
+
+/// A song that was uploaded but not saved into the playlist yet has `deletedAt`,
+/// so an abandoned draft is cleaned up like any other deleted song.
+model Song {
+  id        String    @id @default(uuid()) @db.Uuid
+  tapeId    String    @db.Uuid
+  tape      Tape      @relation(fields: [tapeId], references: [id], onDelete: Cascade)
+  position  Int       @default(0)
+  name      String
+  type      String
+  size      Int
+  /// Seconds
+  duration  Float
+  start     Float     @default(0)
+  /// Loudness over the song, for the picture of the sound
+  peaks     Float[]
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@index([tapeId, position])
+}

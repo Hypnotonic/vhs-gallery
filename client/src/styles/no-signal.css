@@ -1,0 +1,64 @@
+.app .no-signal {
+  & {
+    padding: 40px 0;
+  }
+  .tv {
+    --w: max(260px, min(100vw - 90px, (100dvh - 300px) * 4 / 3, 760px));
+    width: fit-content;
+    margin-inline: auto;
+  }
+  .tv canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .msg {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+    padding: 24px;
+  }
+  .msg h1 {
+    font: clamp(44px, 8vw, 84px)/1 var(--osd);
+    background: #0b0909;
+    padding: 4px 20px 10px;
+    text-shadow: none;
+  }
+  .msg p {
+    font: clamp(22px, 3vw, 30px)/1.2 var(--osd);
+    background: #0b0909;
+    padding: 4px 14px 7px;
+    margin-top: 10px;
+  }
+  .keys a {
+    border-radius: 3px;
+    background: #a5301c;
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 13px 18px;
+    box-shadow: 0 3px 0 #120d0b;
+    white-space: nowrap;
+  }
+  .keys a:hover {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+  @media (max-width: 600px) {
+    .tv {
+      --w: calc(100vw - 48px);
+    }
+    .tv .screen {
+      aspect-ratio: 1;
+    }
+    .keys a {
+      flex: 1;
+      text-align: center;
+    }
+  }
+}

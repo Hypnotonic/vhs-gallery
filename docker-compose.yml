@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    # POSTGRES_PASSWORD is there
+    env_file: ./server/.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vhs_user}
+      POSTGRES_DB: ${POSTGRES_DB:-vhs_gallery}
+    # Only this computer sees the database
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5442}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:

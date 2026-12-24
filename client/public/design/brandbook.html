@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VHS Gallery: brand book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* same tokens as g3.html and auth.html */
+  :root{
+    --paper:#EDE6D6; --ink:#1C1A17; --room:#1B1310;
+    --wood:#6B4128; --wood-dark:#3A2216;
+    --yellow:#F5C542; --orange:#F0954D; --red:#E4432B; --cyan:#2BAFAA;
+    --soft:#CDBFA9; --muted:#4A463E; --error:#A82613;
+    --glow:#F0954D; --row:304px;
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+    --osd:'VT323',Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  body{min-height:100vh; overflow-x:hidden; background:linear-gradient(#231815,#1B1310 70%,#130D0B); color:var(--paper); font-family:var(--mono);}
+  a{color:inherit;}
+  button,input{font:inherit; color:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:4px;}
+  .wrap{width:min(1160px, 100% - 48px); margin-inline:auto;}
+
+  .scan,.grain{position:fixed; pointer-events:none;}
+  .scan{inset:0; z-index:40; background:repeating-linear-gradient(to bottom, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
+  .grain{inset:-200px; z-index:41; opacity:.065; background-image:var(--noise); animation:grain .7s steps(1) infinite;}
+  @keyframes grain{
+    0%{transform:translate(0,0);} 20%{transform:translate(-70px,40px);} 40%{transform:translate(50px,-90px);}
+    60%{transform:translate(-120px,-30px);} 80%{transform:translate(90px,80px);}
+  }
+  .stripe{height:10px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+
+  nav{position:relative; z-index:1; display:grid; grid-template-columns:1fr auto 1fr; align-items:start;}
+  .links{display:flex; gap:26px; padding-top:14px;}
+  .links:last-child{justify-content:flex-end;}
+  .links a{padding:8px 0 6px; font-size:13px; text-decoration:none; color:var(--soft); border-bottom:2px solid transparent;}
+  .links a:hover{color:var(--yellow);}
+  .links a[aria-current]{color:var(--paper); border-color:var(--yellow);}
+  @media (max-width:600px){nav{gap:12px;} .links{gap:14px;} nav .nav-pill{padding-inline:13px; font-size:20px;}}
+  .nav-pill{
+    grid-column:2; background:var(--paper); color:var(--ink); text-decoration:none; white-space:nowrap;
+    font-family:var(--display); font-size:22px; letter-spacing:1px; padding:14px 28px 11px; border-radius:0 0 10px 10px;
+  }
+
+  main{position:relative; isolation:isolate; padding:44px 0 90px; overflow-x:clip;}
+  .glow{
+    position:absolute; z-index:-1; right:-14%; top:-10%; width:1100px; height:1000px; max-width:150vw;
+    background:var(--glow); opacity:.34; transition:background-color 1.2s ease;
+    -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  }
+
+  .head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px 40px; flex-wrap:wrap;}
+  h1{
+    font-family:var(--display); font-weight:400; font-size:clamp(50px,6.4vw,84px); line-height:.94; overflow-wrap:anywhere;
+    text-shadow:.026em 0 0 rgba(228,67,43,.75), -.026em 0 0 rgba(43,175,170,.75);
+  }
+  .count{margin-top:12px; font-size:14px; color:var(--soft);}
+  .btn{
+    display:inline-block; border:0; border-radius:4px; background:#D2371F; color:#fff;
+    font-weight:700; font-size:15px; padding:16px 24px; transition:background .2s, color .2s;
+  }
+  .btn:hover{background:var(--yellow); color:var(--ink);}
+  /* ---------- label editor ---------- */
+  dialog{margin:auto; border:0; background:none; color:var(--ink); width:min(500px, 100% - 28px); max-height:calc(100dvh - 28px); overflow:auto;}
+  dialog::backdrop{background:rgba(12,7,5,.8);}
+  /* a dialog opens above the page film, so the paper has its own faint, still texture */
+  .insert,.tape{color:var(--ink);}
+  .insert{position:relative; background:#E2D9C5; border-radius:3px; overflow:hidden; box-shadow:0 26px 60px rgba(0,0,0,.6);}
+  .insert form{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2)), repeating-linear-gradient(91deg,rgba(90,60,30,.035) 0 1px,transparent 1px 7px);}
+  .insert .scan,.insert .grain{position:absolute; inset:0;}
+  .insert .grain{opacity:.04; animation:none;}
+  .insert :focus-visible{outline-color:#13716D; outline-offset:2px;}
+  .preview{padding:28px 0 0; background:#1F1511;}
+  .tape{
+    width:min(270px,72%); margin:0 auto; aspect-ratio:187/104; padding:15px 15px 0;
+    border-radius:6px 6px 3px 3px; background:#292421; box-shadow:inset 0 0 0 1px #3A3430, inset 0 -8px 0 #1A1614;
+  }
+  .sticker{display:block; background:#E2D9C5; border-radius:2px; overflow:hidden; border-top:8px solid var(--c);}
+  .sticker b{display:block; font-family:var(--hand); font-weight:400; font-size:20px; line-height:1.2; padding:5px 10px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sticker span{display:flex; justify-content:space-between; font-size:12px; padding:1px 10px 5px;}
+  .window{display:flex; justify-content:space-between; align-items:center; width:64%; height:31%; margin:5% auto 0; padding:0 5%; background:#0D0B0A; border-radius:4px; box-shadow:inset 0 0 0 1px #4A433E;}
+  .reel{height:80%; aspect-ratio:1; border-radius:50%; border:3px solid #ADA493; background:conic-gradient(#ADA493 0 12%, #2B2522 0 33%, #ADA493 0 45%, #2B2522 0 67%, #ADA493 0 79%, #2B2522 0);}
+  .plank{height:14px; background:linear-gradient(#8A5735,var(--wood) 30%,var(--wood-dark));}
+  form,.insert .body{padding:28px 32px 30px;}
+  .insert .body{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2));}
+  .insert .problem{font-size:14px; line-height:1.6; margin-bottom:18px;}
+  .insert .screen{aspect-ratio:3/2;} .insert .screen canvas{display:block; width:100%; height:100%; object-fit:contain;} .insert .screen::after{background:none;}
+  .tick{display:flex; align-items:center; gap:10px; font-size:14px; padding:4px 0; cursor:pointer;} .tick input{width:20px; height:20px; accent-color:var(--ink);}
+  .bar{height:12px; margin:12px 0 14px; background:var(--ink); border-radius:2px; overflow:hidden;} .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red)); transition:width .3s;}
+  form h2,.insert .body h2{overflow-wrap:anywhere; font-family:var(--display); font-weight:400; font-size:42px; line-height:1; margin-bottom:22px;}
+  .field{margin-bottom:20px; border:0;}
+  .field label,.field legend{display:block; font-size:14px; font-weight:700; margin-bottom:7px;}
+  /* filled in by hand, on a ruled line */
+  .field > input{width:100%; height:46px; padding:0 2px; font-size:17px; background:none; border:0; border-bottom:2px solid var(--ink); border-radius:0;}
+  .field > #fName{font-family:var(--hand); font-size:25px;}
+  .insert .btn{background:#B5341F; border-radius:3px;}
+  .field > input[aria-invalid="true"]{border-color:var(--error);}
+  .bad{font-size:13px; font-weight:700; color:var(--error); margin-top:7px;}
+  .choice{display:flex; flex-wrap:wrap; gap:8px;}
+  .choice label{position:relative; margin:0; font-weight:400;}
+  .choice input{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;}
+  .choice span{display:block; font-size:14px; padding:9px 13px; border:1px solid #6B6254; border-radius:2px;}
+  .choice input:checked + span{background:var(--ink); color:var(--paper);}
+  .choice input:focus-visible + span{outline:3px solid #13716D; outline-offset:2px;}
+  .choice.colors span{width:48px; height:36px; padding:0; background:var(--c) !important; filter:saturate(.8) brightness(.95);}
+  .choice.colors input:checked + span{box-shadow:inset 0 0 0 4px #E2D9C5; border:2px solid var(--ink);}
+  .actions{display:flex; align-items:center; gap:24px; margin-top:26px;}
+  .actions .btn{flex:1;}
+  .screen{position:relative; display:block; width:100%; border:0; padding:0; text-align:left; aspect-ratio:4/3; overflow:hidden; background:#0B0909; color:#F6F2E4;}
+  .screen:disabled{cursor:default;}
+  #screen:focus-visible{outline-color:var(--yellow); outline-offset:-5px;}
+  .grow{padding:3px 9px 4px; margin:-3px -6px -4px 0; background:var(--paper); color:var(--ink); text-shadow:none; transition:background .2s;}
+  #screen:hover .grow{background:var(--yellow);}
+  .screen img{display:block; width:100%; height:100%; object-fit:cover; filter:saturate(.88) contrast(1.05) sepia(.1);}
+  .screen::after{
+    content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5));
+  }
+  .osd{position:absolute; z-index:2; left:20px; right:20px; display:flex; justify-content:space-between; font:26px/1 var(--osd); text-shadow:0 0 3px #000, 1px 1px 2px #000;}
+  .osd.top{top:16px;} .osd.bottom{bottom:16px;}
+  .static{position:absolute; inset:0; z-index:1; opacity:0; background-image:var(--noise);}
+  .static.on{animation:static .38s steps(4);}
+  @keyframes static{0%{opacity:1; background-position:0 0;} 50%{opacity:.8; background-position:60px 90px;} 100%{opacity:0; background-position:130px 20px;}}
+  .nosignal{position:absolute; inset:0; display:grid; place-content:center; text-align:center; font:32px/1.1 var(--osd);}
+  .strip{
+    display:flex; gap:8px; overflow-x:auto; padding:16px 12px; list-style:none; scrollbar-width:thin; scrollbar-color:#8A8172 #1C1A17;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 5px / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 calc(100% - 5px) / 100% 5px no-repeat, #1C1A17;
+  }
+  .strip button{display:block; width:76px; height:57px; border:2px solid transparent; background:#000; border-radius:3px; overflow:hidden;}
+  .strip img{display:block; width:100%; height:100%; object-fit:cover; opacity:.72;}
+  .strip button:hover img,.strip button[aria-pressed="true"] img{opacity:1;}
+  .strip button[aria-pressed="true"]{border-color:var(--yellow);}
+  .strip button:focus-visible{outline-color:var(--yellow); outline-offset:1px;}
+  /* ---------- the big television: the card screen grows into it ---------- */
+  .viewer .grain{opacity:.045;}      /* keep the photos clean */
+  .viewer{width:100%; height:100dvh; max-width:none; max-height:none; color:var(--paper); overflow:hidden auto; touch-action:pan-x;}
+  .viewer::backdrop{background:none;}
+  .dark{position:fixed; inset:0; background:radial-gradient(ellipse 75% 70% at 50% 42%, color-mix(in srgb, var(--glow) 30%, #120C0A), #0C0807);}
+  .stage{position:relative; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:18px 0;}
+  .tv{
+    --w:max(260px, min(100vw - 110px, (100dvh - 260px) * 4 / 3, 1240px));
+    flex:none; padding:18px 18px 0; border-radius:16px 16px 10px 10px; transform-origin:0 0;
+    background:repeating-linear-gradient(2deg, rgba(0,0,0,.13) 0 1px, transparent 1px 5px, rgba(255,220,170,.035) 5px 6px, transparent 6px 11px), linear-gradient(#7A4C30,#4A2C1B);
+    box-shadow:inset 0 2px 0 rgba(255,225,185,.2), 0 30px 60px rgba(0,0,0,.6);
+  }
+  .tv .screen{width:var(--w); border-radius:22px / 18px; box-shadow:0 0 0 10px #0E0C0B;}
+  .tv .screen img{object-fit:contain;}
+  .tv .osd{font-size:32px; left:30px; right:30px;} .tv .osd.top{top:24px;} .tv .osd.bottom{bottom:24px;}
+  .static.soft{animation:soft .26s steps(3);}
+  @keyframes soft{from{opacity:.45;} to{opacity:0; background-position:90px 60px;}}
+  /* clean photo: no scanlines, vignette, tint, grain or captions */
+  .tv .screen img{transition:filter .35s;} .tv .screen::after,.tv .osd span,.viewer .grain,.viewer .scan{transition:opacity .35s;}
+  .viewer.clean .screen img{filter:none;}
+  .viewer.clean .screen::after,.viewer.clean .osd span,.viewer.clean .grain,.viewer.clean .scan{opacity:0;}
+  .viewer.clean .static{display:none;}
+  .pills{display:flex; gap:10px; margin:-6px -10px -7px 0;}
+  .pills button{border:0; font:inherit; font-size:26px; padding:5px 12px 7px; margin:0;}
+  .pills button:hover,#vHold[aria-pressed="true"]{background:var(--yellow);}
+  .tv .screen.holdable{cursor:pointer;}
+  .tv .osd.bottom{align-items:flex-end;}
+  @media (max-width:600px){.pills{flex-direction:column; align-items:flex-end; gap:6px;}}
+  .keys{display:flex; align-items:center; gap:8px; width:var(--w); padding:26px 0 18px;}
+  .cap{flex:1; min-width:0; padding-right:12px;}
+  .keys #vSong{display:flex; gap:12px; max-width:100%; padding:1px 0; background:none; box-shadow:none; font-size:13px; color:#F0DFC6;}
+  .keys #vSong:hover:enabled{color:var(--yellow); background:none;} .keys #vSong:disabled{cursor:default;}
+  #vSongName{min-width:0; overflow:hidden; text-overflow:ellipsis;} #vSongNo{flex:none;}
+  .keys h2{flex:1; min-width:0; font-family:var(--hand); font-weight:400; font-size:22px; line-height:1.3; color:#F0DFC6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:12px;}
+  .keys button{border:0; border-radius:3px; background:#2B2522; color:var(--paper); font-size:14px; padding:11px 16px; box-shadow:0 3px 0 #120D0B; white-space:nowrap;}
+  .keys button:hover{background:var(--paper); color:var(--ink);}
+  .keys button:active{transform:translateY(2px); box-shadow:0 1px 0 #120D0B;}
+  .keys #vEject{background:#A5301C; margin-left:10px;} .keys #vEject:hover{background:var(--yellow);}
+  .under{flex:none; display:flex; align-items:center; gap:26px; max-width:calc(100% - 28px);}
+  .viewer .toast{bottom:auto; top:14px;}       /* the photo actions are at the bottom */
+  .under .strip{scrollbar-width:none; min-width:0; border-radius:3px;}
+  .acts{flex:none; display:grid; grid-template-columns:auto auto; column-gap:22px;}
+  .acts > *{border:0; background:none; color:var(--soft); font:inherit; font-size:13px; text-align:left; text-decoration:underline; text-underline-offset:3px; padding:9px 0; cursor:pointer;}
+  .acts > *:hover{color:var(--yellow);}
+  .acts > *:disabled{text-decoration:none; cursor:default; color:var(--soft);}
+  .acts select{width:120px;} .acts option{color:var(--ink); background:var(--paper);}
+  @media (max-width:600px){
+    .tv{--w:calc(100vw - 32px); padding:12px 12px 0;} .tv .screen{box-shadow:0 0 0 6px #0E0C0B; border-radius:14px;}
+    .tv.tall .screen{aspect-ratio:3/4; max-height:calc(100dvh - 476px);}
+    .tv .osd{font-size:25px; left:18px; right:18px;} .tv .osd.top{top:14px;} .tv .osd.bottom{bottom:14px;}
+    .keys{flex-wrap:wrap; padding-top:18px;} .keys h2,.cap{flex:0 0 100%; padding-right:0;} .keys #vSong{flex:none; padding:4px 0;} .keys button{flex:1; padding:13px 4px;} .keys #vEject{margin-left:0;}
+    .under{flex-direction:column; gap:8px;} .under .strip{max-width:100%;} .acts{column-gap:44px;}
+  }
+  .spine{
+    position:relative; width:80px; height:250px; border:0; border-radius:4px 4px 2px 2px; padding:12px 9px; color:var(--ink);
+    display:flex; flex-direction:column;
+    background:linear-gradient(90deg,#191513,#3A3430 22%,#2A2522 70%,#14110F);
+    box-shadow:0 6px 10px rgba(0,0,0,.5);
+    transition:transform .35s cubic-bezier(.2,.8,.3,1), box-shadow .35s;
+  }
+  .spine .label{flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; background:var(--paper); border-top:12px solid var(--c); border-radius:2px; overflow:hidden;}
+  .spine b{
+    flex:1; min-height:0; writing-mode:vertical-rl; display:block; padding:10px 0 4px; max-width:100%;
+    font-family:var(--hand); font-weight:400; font-size:20px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .spine b.long{font-size:16px;}
+  .spine small{font-size:13px; padding:4px 0 6px;}
+  /* every other tape lives in a printed cardboard sleeve */
+  .spine.sleeve{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 20%,rgba(255,255,255,.14) 45%,transparent 70%,rgba(0,0,0,.3)), var(--c); padding:12px 0;}
+  .spine.sleeve .label{background:none; border-top:0; border-radius:0;}
+  .spine.sleeve small{font-size:19px; font-weight:700; line-height:1.2;}
+  .spine.sleeve .label::before{content:""; width:100%; height:12px; flex:none; background:linear-gradient(var(--ink) 0 3px,transparent 0 5px,var(--ink) 0 8px,transparent 0);}
+  .spine:hover{transform:translateY(-9px);}
+  .spine[aria-pressed="true"]{transform:translateY(-24px); box-shadow:0 26px 18px -6px rgba(0,0,0,.75), 0 0 34px -4px var(--glow);}
+  /* ---------- the book itself ---------- */
+  :root{
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+  }
+  html{scroll-behavior:smooth;}
+  main{padding:0; overflow:visible;}
+  h1,.band > .wrap > div > h2{font-family:var(--display); font-weight:400; text-transform:uppercase;}
+  .cover{position:relative; overflow:hidden; isolation:isolate; padding:70px 0 80px;}
+  .cover .wrap{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,460px); gap:64px; align-items:center;}
+  h1{font-size:clamp(64px,8.4vw,120px); line-height:.94;}
+  .cover p{max-width:470px; margin:22px 0 34px; font-size:16px; line-height:1.75; color:var(--soft);}
+  .toc{columns:2; column-gap:32px; max-width:470px; list-style:none; font-size:15px;}
+  .toc a{display:block; padding:7px 0; text-decoration:none;} .toc a:hover{color:var(--yellow);}
+  .cover .tape{width:100%; aspect-ratio:187/108; padding:26px 26px 0;}
+  .cover .sticker b{font-size:34px; padding-top:10px;} .cover .sticker > span{font-size:14px; padding-bottom:10px;}
+  .cover .plank{height:16px; margin-inline:-20px;}
+
+  .band{position:relative; padding:88px 0 96px; scroll-margin-top:0;}
+  .band.paper{background:var(--paper); color:var(--ink);}
+  .band.deep{background:linear-gradient(#1B1310,#120C0A);}
+  .band > .wrap{display:grid; grid-template-columns:280px minmax(0,1fr); gap:40px 72px;}
+  .band > .wrap > div > h2{font-size:54px; line-height:1; overflow-wrap:break-word; hyphens:auto;}
+  .intro{font-size:15px; line-height:1.7; color:var(--soft); margin-top:16px;} .paper .intro{color:var(--muted);}
+  .band h3{font-family:var(--display); font-weight:400; font-size:29px; line-height:1.1; margin:56px 0 14px;} .band h3:first-child{margin-top:0;}
+  .text{font-size:16px; line-height:1.75; max-width:66ch;} .text + .text{margin-top:14px;}
+  .big{font-size:clamp(20px,2.2vw,27px); line-height:1.55; max-width:32em;}
+  .plain{list-style:none; font-size:15px; line-height:1.65;}
+  .plain li{padding:13px 0; border-top:1px solid #4A382E;} .paper .plain li{border-color:#C4B9A3;}
+  .plain b{font-weight:700;}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:36px 44px;}
+  code{font-family:var(--mono); font-size:.94em;}
+
+  .stage-box{padding:44px 30px; border-radius:4px; display:grid; place-items:center;}
+  .paper .stage-box{background:#1F1511;} .band:not(.paper) .stage-box.light{background:var(--paper);}
+  .tab{display:inline-block; background:var(--paper); color:var(--ink); font-family:'Bebas Neue',sans-serif; font-size:44px; line-height:1; letter-spacing:.045em; white-space:nowrap; padding:.64em 1.27em .5em; border-radius:0 0 .45em .45em;}
+  .logo-main{position:relative; display:grid; justify-items:center; width:100%; max-width:520px;}
+  .logo-main::before{content:""; width:100%; height:20px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .word{font-family:'Bebas Neue',sans-serif; letter-spacing:.045em; line-height:1;}
+  .marks{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;} .marks .stage-box{min-height:170px;}
+  .marks figcaption,.wrong figcaption{font-size:14px; line-height:1.55; margin-top:10px;}
+  .sizes{display:flex; align-items:flex-end; gap:20px;}
+  .get{display:inline-block; margin-top:8px; border:0; background:none; font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:6px 0;} .get:hover{color:var(--error);}
+  .wrong{display:grid; grid-template-columns:repeat(4,1fr); gap:20px;}
+  .wrong .stage-box{height:130px; padding:0; overflow:hidden;} .wrong .tab{font-size:21px;}
+
+  .swatches{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:22px 16px; align-items:start;}
+  .sw{border:0; background:none; text-align:left; padding:0; font-size:14px; line-height:1.5;}
+  .sw i{display:block; height:104px; margin-bottom:9px; background:var(--c); border-radius:3px; box-shadow:inset 0 0 0 1px rgba(255,235,210,.16);}
+  .sw b{display:block;} .sw small{display:block; font-size:13px; color:var(--soft);} .sw:hover b{color:var(--yellow);}
+  .share{display:flex; height:76px; border-radius:3px; overflow:hidden;}
+  .share i{display:block;}
+  table{width:100%; border-collapse:collapse; font-size:14px; line-height:1.5;}
+  th,td{text-align:left; padding:11px 14px 11px 0; border-top:1px solid #4A382E; vertical-align:middle;} .paper th,.paper td{border-color:#C4B9A3;}
+  th{border-top:0; font-weight:700;}
+  .try{display:inline-block; padding:7px 14px; border-radius:3px; font-weight:700; white-space:nowrap;}
+  .scroll{overflow-x:auto;}
+
+  .face{padding:26px 0 24px; border-top:1px solid #C4B9A3;} .face:first-of-type{border-top:0; padding-top:0;}
+  .face .show{font-size:var(--s); line-height:1.12; overflow-wrap:anywhere;}
+  .face p{font-size:14px; line-height:1.65; margin-top:12px; max-width:62ch;}
+
+  .stuff{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  .stuff i{display:block; height:150px; border-radius:3px; margin-bottom:10px;} .stuff p{font-size:14px; line-height:1.6;}
+  .m-wood{background:repeating-linear-gradient(2deg,rgba(0,0,0,.13) 0 1px,transparent 1px 5px,rgba(255,220,170,.035) 5px 6px,transparent 6px 11px),linear-gradient(#7A4C30,#4A2C1B); box-shadow:inset 0 2px 0 rgba(255,225,185,.28);}
+  .m-paper{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2)),repeating-linear-gradient(91deg,rgba(90,60,30,.035) 0 1px,transparent 1px 7px),#E2D9C5;}
+  .m-plastic{background:linear-gradient(90deg,#191513,#3A3430 22%,#2A2522 70%,#14110F);}
+  .m-screen{background:linear-gradient(118deg,rgba(255,255,255,.13),transparent 32%),repeating-linear-gradient(to bottom,rgba(0,0,0,.35) 0 1px,transparent 1px 3px),radial-gradient(ellipse,#3B4A66,#0B0909); border-radius:22px / 18px !important;}
+  .m-film{background:repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 8px/100% 6px no-repeat,repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 calc(100% - 8px)/100% 6px no-repeat,#1C1A17; box-shadow:inset 0 0 0 1px #4A413A;}
+  .m-light{background:radial-gradient(circle at 70% 35%,#8A5532,#231815 68%);}
+
+  .demo{display:flex; flex-wrap:wrap; align-items:flex-end; gap:22px;}
+  .demo .spine{cursor:pointer;} .demo .spine[aria-pressed="true"]{transform:translateY(-24px);}
+  .shelf-demo{padding:44px 24px 0; background:linear-gradient(#0D0807,#2A1A12); border-bottom:16px solid var(--wood);}
+  .band .insert{box-shadow:none; max-width:440px; padding:28px 32px 32px;} .band .insert .btn{padding:15px 24px;}
+  .band .tv{--w:min(460px, 100vw - 90px); width:max-content;} .band .tv .osd{font-size:27px; left:22px; right:22px;} .band .tv .osd.top{top:16px;} .band .tv .osd.bottom{bottom:16px;}
+  .band .tv .keys{padding:22px 0 16px;} .band .tv .keys button{padding:11px 13px;} .band .tv .keys .eject{background:#A5301C;}
+  .band .tv .screen{background:linear-gradient(#5B4A78,#D9725A 32%,#F7C46C 56%,#3B4A66 56.5%,#3B4A66);}
+
+  .say{display:grid; grid-template-columns:1fr 1fr; gap:0 44px;} .say > div{padding:15px 0; border-top:1px solid #C4B9A3; font-size:15px; line-height:1.6;}
+  .say .no{color:#655C4E; text-decoration:line-through; text-decoration-thickness:1px;} .say .head{font-weight:700; border-top:0;}
+  .check{list-style:none; counter-reset:n; font-size:16px; line-height:1.65;} .check li{counter-increment:n; display:grid; grid-template-columns:52px 1fr; align-items:baseline; padding:13px 0; border-top:1px solid #4A382E;}
+  .check li::before{content:counter(n); font:32px/1 var(--osd); color:var(--yellow);}
+  .copied{position:fixed; z-index:50; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--paper); border:1px solid #6A574A; border-radius:4px; font-size:14px; padding:12px 18px;}
+
+  @media (max-width:960px){
+    .cover .wrap,.band > .wrap{grid-template-columns:minmax(0,1fr);} .band{padding:64px 0 70px;} .cover .tape-side{max-width:460px;}
+    .marks,.stuff{grid-template-columns:1fr 1fr;} .wrong{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:600px){
+    .wrap{width:calc(100% - 36px);} .band > .wrap > div > h2{font-size:44px;} .two,.say{grid-template-columns:1fr;} .say .yes{border-top:0; padding-top:0;} .say .head.yes{display:none;}
+    .cover{padding:44px 0 54px;} .cover .plank{margin-inline:0;} .cover .sticker b{font-size:25px;} .cover .tape{padding:18px 18px 0;}
+    .demo{gap:14px;} .demo .spine:last-child{display:none;}
+    .stage-box{padding:34px 14px;} .tab{font-size:32px;} .marks{grid-template-columns:1fr;}
+    .face .show{font-size:calc(var(--s) * .72);} .band .insert{padding:24px 20px;} .band .tv .keys h2{flex:0 0 100%;}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;} *,*::before,*::after{animation:none !important; transition:none !important;}}
+  @media print{.scan,.grain{display:none;} .band{break-inside:avoid;} *{print-color-adjust:exact; -webkit-print-color-adjust:exact;}}
+</style>
+</head>
+<body>
+<div class="scan"></div><div class="grain"></div>
+<div class="stripe"></div>
+<main>
+  <header class="cover">
+    <div class="glow"></div>
+    <div class="wrap">
+      <div>
+        <h1>Brand book</h1>
+        <p>The rules that keep VHS Gallery itself: how it looks, speaks, moves and sounds. For anyone who draws, writes or builds a new screen.</p>
+        <nav aria-label="Contents"><ul class="toc">
+          <li><a href="#idea">Idea</a></li><li><a href="#logo">Logo</a></li><li><a href="#color">Color</a></li><li><a href="#type">Type</a></li><li><a href="#matter">Materials</a></li>
+          <li><a href="#parts">Elements</a></li><li><a href="#motion">Motion</a></li><li><a href="#voice">Voice</a></li><li><a href="#sound">Sound</a></li><li><a href="#check">Checklist</a></li>
+        </ul></nav>
+      </div>
+      <div class="tape-side" aria-hidden="true">
+        <div class="tape" style="--c:var(--orange)"><span class="sticker"><b>VHS Gallery</b><span><i style="font-style:normal">Brand book</i><i style="font-style:normal">2026</i></span></span><span class="window"><span class="reel"></span><span class="reel"></span></span></div>
+        <div class="plank"></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="band paper" id="idea"><div class="wrap">
+    <div><h2>Idea</h2></div>
+    <div>
+      <p class="big">Photos deserve better than a folder. VHS Gallery turns files scattered across drives into a shelf of tapes you want to go through.</p>
+      <h3>The picture</h3>
+      <p class="text">It is evening. A room with one lamp, a wooden cabinet and an old television. You take out a tape with a handwritten label and put it in. Every screen of the product is somewhere in this room.</p>
+      <div class="two" style="margin-top:44px">
+        <div><h3>We are</h3><ul class="plain"><li><b>Warm.</b> Home video, not a horror film.</li><li><b>Tangible.</b> You can pick up a tape, label it, put it in.</li><li><b>Clear.</b> The mood never hides a button.</li><li><b>Careful.</b> The original photo stays, and deleting can be undone.</li></ul></div>
+        <div><h3>We are not</h3><ul class="plain"><li><b>A cloud folder.</b> No file grids, no gray panels.</li><li><b>A music player.</b> Music lives only inside a tape.</li><li><b>Neon or cyberpunk.</b> Glitch is the trace of old tape, not a style.</li><li><b>A museum.</b> Retro is here for the feeling, not for an exact copy of the hardware.</li></ul></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="band" id="logo"><div class="wrap">
+    <div><h2>Logo</h2><p class="intro">The name on a paper tab that hangs from the colored stripe, like the label on a cassette.</p></div>
+    <div>
+      <div class="stage-box" style="background:#1B1310; box-shadow:inset 0 0 0 1px #3A2A21; padding-top:0"><div class="logo-main" role="img" aria-label="VHS Gallery logo"><span class="tab">VHS GALLERY</span></div></div>
+      <h3>Three forms</h3>
+      <div class="marks">
+        <figure><div class="stage-box" style="background:#1B1310; box-shadow:inset 0 0 0 1px #3A2A21"><span class="tab" style="font-size:26px">VHS GALLERY</span></div><figcaption><b>Tab.</b> The main form. Always at the top edge, straight side against the stripe.</figcaption></figure>
+        <figure><div class="stage-box light" style="color:var(--ink)"><span class="word" style="font-size:42px">VHS GALLERY</span></div><figcaption><b>Wordmark.</b> Emails, documents, the site footer. Ink on paper, or paper on dark.</figcaption></figure>
+        <figure><div class="stage-box light"><div class="sizes" id="icons"></div></div><figcaption><b>Cassette.</b> For the browser tab and app icon, where the name does not fit. New, proposed in this book.<br><button class="get" type="button" id="saveIcon">Download SVG</button></figcaption></figure>
+      </div>
+      <h3>Space and size</h3>
+      <ul class="plain"><li>Keep the logo clear by the height of its V on every side except the one that touches the stripe.</li><li>Tab: letters no smaller than 18 px. Wordmark: no smaller than 14 px. Below that, use the cassette.</li><li>In text, write <b>VHS Gallery</b>, not “Vhs gallery” or “VHS-Gallery”.</li></ul>
+      <h3>Don’t</h3>
+      <div class="wrong">
+        <figure><div class="stage-box" style="background:#231815"><span class="tab" style="background:var(--red);color:#fff">VHS GALLERY</span></div><figcaption>Don’t color the tab. It is always paper.</figcaption></figure>
+        <figure><div class="stage-box" style="background:#231815"><span class="tab" style="transform:rotate(-9deg)">VHS GALLERY</span></div><figcaption>Don’t tilt it. The tab hangs straight.</figcaption></figure>
+        <figure><div class="stage-box" style="background:#231815"><span class="tab" style="text-shadow:.09em 0 0 var(--red),-.09em 0 0 var(--cyan)">VHS GALLERY</span></div><figcaption>Don’t add glitch. That is for large headlines only.</figcaption></figure>
+        <figure><div class="stage-box" style="background:#231815"><span class="tab" style="transform:scale(1.35,.75)">VHS GALLERY</span></div><figcaption>Don’t stretch or squeeze it.</figcaption></figure>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="band deep" id="color"><div class="wrap">
+    <div><h2>Color</h2><p class="intro">The palette of a blank tape’s packaging: a dark room, paper, wood and a stripe of three warm colors. Click a color to copy its code.</p></div>
+    <div>
+      <h3>Base</h3><div class="swatches" data-set="base"></div>
+      <h3>Stripe and stickers</h3><div class="swatches" data-set="accent"></div>
+      <h3>Working shades</h3><div class="swatches" data-set="work"></div>
+      <h3>How much of each</h3>
+      <div class="share" role="img" aria-label="Room 60 percent, paper 22, wood 10, stickers and stripe 8"><i style="flex:60;background:#1B1310;box-shadow:inset 0 0 0 1px #3A2A21"></i><i style="flex:22;background:#EDE6D6"></i><i style="flex:10;background:#6B4128"></i><i style="flex:3;background:#F5C542"></i><i style="flex:3;background:#F0954D"></i><i style="flex:2;background:#E4432B"></i></div>
+      <p class="text" style="margin-top:16px">About 60% room, 22% paper, 10% wood and 8% bright color. A card or form has one red button, and it marks the main action.</p>
+      <h3>Light</h3>
+      <p class="text">The room takes its light from the selected tape: orange for the sea, blue for the first snow. The light is soft, 32–36% opacity, and changes in a little over a second.</p>
+      <h3>What reads on what</h3>
+      <div class="scroll"><table><thead><tr><th>Sample</th><th>Pair</th><th>Contrast</th><th>Use for</th></tr></thead><tbody id="pairs"></tbody></table></div>
+      <p class="text" style="margin-top:16px">Regular text needs at least 4.5. Large text (from 24 px, or bold from 19 px) needs 3. That is why buttons use <code>#D2371F</code>, not the stripe red: white text is harder to read on that one.</p>
+    </div>
+  </div></section>
+
+  <section class="band paper" id="type"><div class="wrap">
+    <div><h2>Type</h2><p class="intro">Four typefaces, each with its own job. There is no need for a fifth.</p></div>
+    <div>
+      <div class="face" style="--s:72px"><div class="show" style="font-family:'Bebas Neue'">Your photos deserve better</div><p><b>Bebas Neue, the print on the box.</b> Page and dialog headings, from 28 px. Line height 0.94–1.</p></div>
+      <div class="face" style="--s:46px"><div class="show" style="font-family:'Permanent Marker'">Summer, sea. Birthday #7</div><p><b>Permanent Marker, the pen on the sticker.</b> What a person would write by hand: names of tapes and songs, their own name. Also the place where that label is still to come: “Nothing on the shelf yet”. Not for buttons or explanations.</p></div>
+      <div class="face" style="--s:27px"><div class="show" style="font-family:'Space Mono';line-height:1.5">Every album becomes a labeled cassette.</div><p><b>Space Mono, the insert card.</b> All other text, buttons and fields. 14–16 px, line height 1.7. Never below 13 px.</p></div>
+      <div class="face" style="--s:52px"><div class="show" style="font-family:'VT323';background:#0B0909;color:#F6F2E4;padding:14px 20px;width:max-content;max-width:100%">PLAY ► AUG 14 1994</div><p><b>VT323, the VCR display.</b> Only on the TV screen and the deck display: mode, date, counter. From 21 px.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band" id="matter"><div class="wrap">
+    <div><h2>Materials</h2><p class="intro">Every surface is made of something. If you can’t tell what, it doesn’t belong here.</p></div>
+    <div>
+      <div class="stuff">
+        <div><i class="m-wood"></i><p><b>Wood.</b> Cabinet, shelf, TV body. Whatever things stand on.</p></div>
+        <div><i class="m-paper"></i><p><b>Paper.</b> Forms, cards, dialogs. Anything you read or fill in.</p></div>
+        <div><i class="m-plastic"></i><p><b>Plastic.</b> Tapes and keys. Matte, with no glossy highlights.</p></div>
+        <div><i class="m-screen"></i><p><b>Screen.</b> Only for photos and VCR text.</p></div>
+        <div><i class="m-film"></i><p><b>Film.</b> A row of photos to wind through.</p></div>
+        <div><i class="m-light"></i><p><b>Light.</b> A soft pool behind objects, instead of frames and colored boxes.</p></div>
+      </div>
+      <h3>Grain and scan lines</h3>
+      <ul class="plain">
+        <li><b>On the page:</b> 6.5% grain, moving. Lines: 1 px every 3 px, black at 5%.</li>
+        <li><b>On dialog paper:</b> 4% grain, still. Paper doesn’t shake.</li>
+        <li><b>On the large photo:</b> 4.5% grain. “Clean photo” removes every effect.</li>
+        <li><b>Don’t stack layers.</b> Two layers of grain turn texture into noise.</li>
+      </ul>
+      <h3>Corners</h3>
+      <p class="text">3–6 px on paper and plastic, 16–18 px on the TV body only. No pills, no heavy rounding.</p>
+    </div>
+  </div></section>
+
+  <section class="band deep" id="parts"><div class="wrap">
+    <div><h2>Elements</h2><p class="intro">Live samples. Go ahead and press them.</p></div>
+    <div>
+      <h3>Tape on the shelf</h3>
+      <div class="shelf-demo"><div class="demo" id="spines">
+        <button type="button" class="spine" aria-pressed="false" style="--c:#7F9CCB"><span class="label"><b>First snow</b><small>1998</small></span></button>
+        <button type="button" class="spine sleeve" aria-pressed="true" style="--c:#E4432B"><span class="label"><b>Birthday #7</b><small>1997</small></span></button>
+        <button type="button" class="spine" aria-pressed="false" style="--c:#2BAFAA"><span class="label"><b>Road trip</b><small>1996</small></span></button>
+        <button type="button" class="spine sleeve" aria-pressed="false" style="--c:#F5C542"><span class="label"><b>Biscuit</b><small>1995</small></span></button>
+      </div></div>
+      <p class="text" style="margin-top:16px">It stands spine out, with a handwritten name and the year at the bottom. On a colored tape the year is large and bold. The selected tape slides up 24 px. On a phone, tapes lie in a stack so the names read straight.</p>
+      <h3>Paper form</h3>
+      <div class="insert">
+        <div class="field"><label for="demoName">Name</label><input id="demoName" value="Summer, sea" style="font-family:var(--hand);font-size:25px" autocomplete="off"></div>
+        <div class="field"><label for="demoMail">Email</label><input id="demoMail" value="anna@" aria-invalid="true" aria-describedby="demoBad" autocomplete="off"><p class="bad" id="demoBad">This email looks incomplete. Example: name@site.com</p></div>
+        <button class="btn" type="button">Put it on the shelf</button>
+      </div>
+      <p class="text" style="margin-top:16px">A field looks like a line on an insert card: a rule, not a box. The error sits under the field and says what to fix.</p>
+      <h3>Television</h3>
+      <div class="tv"><div class="screen"><div class="osd top"><span>PLAY ►</span><span>01/04</span></div><div class="osd bottom"><span>AUG 14 1994</span></div></div>
+        <div class="keys"><h2>Summer, sea</h2><button type="button">◄◄ Back</button><button type="button">Next ►►</button><button type="button" class="eject">Eject</button></div></div>
+      <p class="text" style="margin-top:20px">Every place has a role. On the screen: what belongs to the picture. On the body: tape controls. Below the body: sound and photo actions. A new button goes where its meaning fits.</p>
+      <h3>Dialogs</h3>
+      <ul class="plain"><li>They close in three ways: “Cancel”, the Esc key and a click outside.</li><li>While a tape is recording, a stray click doesn’t close the dialog.</li><li>Deleting doesn’t ask “Are you sure?”. It gives 10 seconds to undo. The exception is deleting an account, which can’t be brought back.</li></ul>
+    </div>
+  </div></section>
+
+  <section class="band paper" id="motion"><div class="wrap">
+    <div><h2>Motion</h2><p class="intro">Objects move like objects: they have weight, they come from somewhere and go back there.</p></div>
+    <div>
+      <div class="scroll"><table><thead><tr><th>What</th><th>How</th><th>Time</th></tr></thead><tbody>
+        <tr><td>Button hover</td><td>Color changes</td><td>0.2 s</td></tr>
+        <tr><td>Tape from the shelf</td><td>Slides up, slows down gently</td><td>0.35 s</td></tr>
+        <tr><td>New tape</td><td>Drops onto the shelf from above</td><td>0.6 s</td></tr>
+        <tr><td>Photo to the TV</td><td>Grows out of the card and returns to it</td><td>0.56 s in, 0.38 s back</td></tr>
+        <tr><td>Next photo</td><td>A short burst of static</td><td>0.26 s</td></tr>
+        <tr><td>Room light</td><td>Fades to the new color</td><td>1.2 s</td></tr>
+      </tbody></table></div>
+      <p class="text" style="margin-top:22px">Easing for objects: <code>cubic-bezier(.2,.8,.3,1)</code>. If the system asks for reduced motion, nothing animates.</p>
+      <p class="text">Static only answers an action. Three things live on their own: the grain, the picture in the landing page TV, and the “12:00” clock on the login deck that nobody ever set. Nothing else blinks unasked.</p>
+    </div>
+  </div></section>
+
+  <section class="band paper" id="voice" style="border-top:2px dashed #A89A82"><div class="wrap">
+    <div><h2>Voice</h2><p class="intro">The voice of someone helping you sort old recordings. Calm, brief, sometimes with a smile. The product speaks English only.</p></div>
+    <div>
+      <div class="say">
+        <div class="head">Not this</div><div class="head yes">This</div>
+        <div class="no">Unlock the power of your memories</div><div class="yes">Your photos deserve better than a folder.</div>
+        <div class="no">No items found</div><div class="yes">Nothing on the shelf yet.</div>
+        <div class="no">Invalid input</div><div class="yes">Too short: 3 of 8 characters.</div>
+        <div class="no">Upload failed (415)</div><div class="yes">Skipped notes.txt: not a JPG, PNG or WebP photo.</div>
+        <div class="no">Submit</div><div class="yes">Put it on the shelf</div>
+        <div class="no">Are you sure you want to delete?</div><div class="yes">“Road trip” deleted. Undo</div>
+      </div>
+      <h3>Our words</h3>
+      <div class="scroll"><table><thead><tr><th>Word</th><th>Meaning</th><th>Not in the interface</th></tr></thead><tbody>
+        <tr><td><b>Tape</b></td><td>A set of photos</td><td>album, folder, collection</td></tr>
+        <tr><td><b>Shelf</b></td><td>All of a person’s tapes</td><td>dashboard, library</td></tr>
+        <tr><td><b>Label</b></td><td>Name, genre, date and color</td><td>metadata, settings</td></tr>
+        <tr><td><b>Record</b></td><td>Put photos on a tape</td><td>upload, import</td></tr>
+        <tr><td><b>Watch</b></td><td>Open on the TV</td><td>view, preview</td></tr>
+        <tr><td><b>Eject</b></td><td>Close the TV</td><td>close, exit</td></tr>
+      </tbody></table></div>
+      <h3>Where the metaphor stops</h3>
+      <p class="text">Money, passwords, server errors and permanent deletion get plain words. “Delete account”, not “Erase the tape of your life”. A joke can go in the heading, but never in place of the explanation.</p>
+    </div>
+  </div></section>
+
+  <section class="band" id="sound"><div class="wrap">
+    <div><h2>Sound</h2></div>
+    <div><ul class="plain">
+      <li><b>Silence by default.</b> Sound starts only after “Play”.</li>
+      <li><b>Music belongs to a tape.</b> There is no separate player and no music library.</li>
+      <li><b>Three switches, not linked:</b> music, tape hiss and the look of the photo.</li>
+      <li><b>“Pause” stops everything,</b> “Hold photo” stops only the photo.</li>
+      <li><b>Music fades out,</b> it never cuts off.</li>
+      <li><b>Buttons don’t click or beep.</b></li>
+    </ul></div>
+  </div></section>
+
+  <section class="band deep" id="check"><div class="wrap">
+    <div><h2>Checklist</h2><p class="intro">Seven questions for a new screen. If any answer is “no”, it isn’t ready.</p></div>
+    <div><ol class="check">
+      <li>Is it in the same room: can you tell the wood, the paper and the light?</li>
+      <li>Is the main action obvious, with one red button per card or form?</li>
+      <li>Is handwriting used only for labels and places where a label will go?</li>
+      <li>Is text on paper dark, with contrast of at least 4.5?</li>
+      <li>Does each error say what happened and what to do?</li>
+      <li>On a phone, does everything read straight, with no head tilting or sideways scrolling?</li>
+      <li>Take away all the VHS mood. Is the screen still clear?</li>
+    </ol></div>
+  </div></section>
+</main>
+<div class="copied" id="copied" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const SETS = {
+  base:[['Room','#1B1310','Page background'],['Paper','#EDE6D6','Cards, text on dark'],['Ink','#1C1A17','Text on paper'],['Wood','#6B4128','Shelves, TV body'],['Muted','#CDBFA9','Secondary text on dark']],
+  accent:[['Yellow','#F5C542','Selection, hover'],['Orange','#F0954D','Sticker, lamp light'],['Red','#E4432B','Stripe, sticker'],['Teal','#2BAFAA','Sticker, color shift'],['Blue','#7F9CCB','Sticker']],
+  work:[['Button','#D2371F','Main action'],['Dialog button','#B5341F','Same, on matte paper'],['Error','#A82613','Error text on paper'],['Dialog paper','#E2D9C5','Forms and dialogs'],['Note','#4A463E','Secondary text on paper'],['Focus','#13716D','Focus ring on paper']]
+};
+let timer;
+async function copy(text){
+  let ok = true; try{ await navigator.clipboard.writeText(text); }catch{ ok = false; }
+  $('copied').textContent = ok ? `Copied: ${text}` : `Your browser blocked copying. Code: ${text}`; $('copied').hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => { $('copied').hidden = true; }, 2500);
+}
+for(const box of document.querySelectorAll('[data-set]')) for(const [name, hex, use] of SETS[box.dataset.set]){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.setProperty('--c', hex);
+  b.innerHTML = `<i></i><b>${name}</b>${hex}<small>${use}</small>`; b.setAttribute('aria-label', `${name}, ${hex}. ${use}. Copy code`); b.onclick = () => copy(hex); box.append(b);
+}
+/* contrast is measured here, not typed in by hand */
+const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+[['Ink on paper','#1C1A17','#EDE6D6'],['Note on paper','#4A463E','#EDE6D6'],['Error on dialog paper','#A82613','#E2D9C5'],['Paper on room','#EDE6D6','#1B1310'],['Muted on room','#CDBFA9','#1B1310'],['White on button','#FFFFFF','#D2371F'],['White on stripe red','#FFFFFF','#E4432B'],['Ink on yellow','#1C1A17','#F5C542'],['Ink on a red tape','#1C1A17','#E4432B'],['Yellow on paper','#F5C542','#EDE6D6']].forEach(([name, fg, bg]) => {
+  const r = ratio(fg, bg), tr = document.createElement('tr');
+  tr.innerHTML = `<td><span class="try" style="color:${fg};background:${bg};box-shadow:0 0 0 1px #4A382E">Summer, sea</span></td><td>${name}</td><td>${(Math.floor(r * 10) / 10).toFixed(1)}</td><td>${r >= 4.5 ? 'Any text' : r >= 3 ? 'Large text only' : 'Not for text'}</td>`;
+  $('pairs').append(tr);
+});
+/* the small mark */
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="10" width="60" height="44" rx="5" fill="#292421"/><rect x="8" y="16" width="48" height="13" fill="#EDE6D6"/><rect x="8" y="16" width="16" height="6" fill="#F5C542"/><rect x="24" y="16" width="16" height="6" fill="#F0954D"/><rect x="40" y="16" width="16" height="6" fill="#E4432B"/><rect x="12" y="34" width="40" height="15" rx="2" fill="#0D0B0A"/><circle cx="21" cy="41.500" r="5" fill="#EDE6D6"/><circle cx="43" cy="41.500" r="5" fill="#EDE6D6"/><circle cx="21" cy="41.500" r="2" fill="#0D0B0A"/><circle cx="43" cy="41.500" r="2" fill="#0D0B0A"/></svg>`;
+[88, 32, 16].forEach(s => { const i = new Image(s, s); i.src = 'data:image/svg+xml,' + encodeURIComponent(ICON); i.alt = s === 88 ? 'Cassette mark' : ''; $('icons').append(i); });
+$('saveIcon').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ICON], {type:'image/svg+xml'})); a.download = 'vhs-gallery-mark.svg'; a.click(); };
+$('spines').onclick = e => { const s = e.target.closest('.spine'); if(s) $('spines').querySelectorAll('.spine').forEach(x => x.setAttribute('aria-pressed', x === s)); };
+const n = Object.assign(document.createElement('canvas'), {width:180, height:180}), nx = n.getContext('2d');
+const nd = nx.createImageData(180, 180);
+for(let i = 0; i < nd.data.length; i += 4){ nd.data[i] = nd.data[i+1] = nd.data[i+2] = Math.random() * 255; nd.data[i+3] = 255; }
+nx.putImageData(nd, 0, 0);
+document.documentElement.style.setProperty('--noise', `url(${n.toDataURL()})`);
+</script>
+</body>
+</html>

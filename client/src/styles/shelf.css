@@ -1,0 +1,437 @@
+.app {
+  /* ---------- the cabinet: every row is --row high, so the planks are one repeating background ---------- */
+  .cabinet {
+    padding: 18px 18px 0;
+    border-radius: 8px 8px 3px 3px;
+    background:
+      repeating-linear-gradient(
+        92deg,
+        rgba(0, 0, 0, 0.13) 0 1px,
+        transparent 1px 5px,
+        rgba(255, 220, 170, 0.035) 5px 6px,
+        transparent 6px 11px
+      ),
+      linear-gradient(#7a4c30, #4a2c1b);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 225, 185, 0.28),
+      0 24px 40px rgba(0, 0, 0, 0.45);
+  }
+  .spines {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: 9px;
+    min-height: calc(var(--row) * 2);
+    padding: 0 16px;
+    background: linear-gradient(
+        #0d0807,
+        #1d120d 26%,
+        #2a1a12 calc(100% - 17px),
+        #9a6440 calc(100% - 16px),
+        var(--wood) calc(100% - 10px),
+        var(--wood-dark)
+      )
+      0 0 / 100% var(--row);
+    box-shadow:
+      inset 12px 0 18px -8px rgba(0, 0, 0, 0.7),
+      inset -12px 0 18px -8px rgba(0, 0, 0, 0.7);
+  }
+  .spines li {
+    height: var(--row);
+    padding-bottom: 16px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .spine {
+    position: relative;
+    width: 80px;
+    height: 250px;
+    border: 0;
+    border-radius: 4px 4px 2px 2px;
+    padding: 12px 9px;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(
+      90deg,
+      #191513,
+      #3a3430 22%,
+      #2a2522 70%,
+      #14110f
+    );
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5);
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
+      box-shadow 0.35s;
+  }
+  .spine .label {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--paper);
+    border-top: 12px solid var(--c);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .spine b {
+    flex: 1;
+    min-height: 0;
+    writing-mode: vertical-rl;
+    display: block;
+    padding: 10px 0 4px;
+    max-width: 100%;
+    font-family: var(--hand);
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .spine b.long {
+    font-size: 16px;
+  }
+  .spine small {
+    font-size: 13px;
+    padding: 4px 0 6px;
+  }
+  /* every other tape lives in a printed cardboard sleeve */
+  .spine.sleeve {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.28),
+        transparent 20%,
+        rgba(255, 255, 255, 0.14) 45%,
+        transparent 70%,
+        rgba(0, 0, 0, 0.3)
+      ),
+      var(--c);
+    padding: 12px 0;
+  }
+  .spine.sleeve .label {
+    background: none;
+    border-top: 0;
+    border-radius: 0;
+  }
+  .spine.sleeve small {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .spine.sleeve .label::before {
+    content: "";
+    width: 100%;
+    height: 12px;
+    flex: none;
+    background: linear-gradient(
+      var(--ink) 0 3px,
+      transparent 0 5px,
+      var(--ink) 0 8px,
+      transparent 0
+    );
+  }
+  .spine:hover {
+    transform: translateY(-9px);
+  }
+  .spine[aria-pressed="true"] {
+    transform: translateY(-24px);
+    box-shadow:
+      0 26px 18px -6px rgba(0, 0, 0, 0.75),
+      0 0 34px -4px var(--glow);
+  }
+  .spine.drop {
+    outline: 3px dashed var(--yellow);
+    outline-offset: 4px;
+  }
+  .spine.fresh {
+    animation: slot 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .spine.blank {
+    background: none;
+    border: 2px dashed #8b7460;
+    box-shadow: none;
+    color: var(--soft);
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .spine.blank b {
+    flex: none;
+    padding: 0;
+  }
+  .spine.blank i {
+    font: 400 34px/1 var(--display);
+  }
+  .spine.blank:hover {
+    border-color: var(--yellow);
+    color: var(--yellow);
+  }
+  .spine.ghost {
+    background: #2c201a;
+    box-shadow: none;
+    animation: wait 1.4s ease-in-out infinite alternate;
+  }
+  .spines li:nth-child(3n + 2) .ghost {
+    animation-delay: 0.25s;
+  }
+  .spines li:nth-child(3n) .ghost {
+    animation-delay: 0.5s;
+  }
+  .loading .info,
+  .loading .filters,
+  .loading .head .btn {
+    display: none;
+  }
+  .no-match {
+    align-self: center;
+    padding: 0 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--soft);
+  }
+
+  /* ---------- the tape in your hands ---------- */
+  .hand {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 26px 50px rgba(0, 0, 0, 0.45);
+  }
+  .hand :focus-visible {
+    outline-color: #13716d;
+  }
+  .hand.drop {
+    outline: 4px dashed var(--yellow);
+    outline-offset: 6px;
+  }
+  .screen {
+    position: relative;
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    aspect-ratio: 4/3;
+    overflow: hidden;
+    background: #0b0909;
+    color: #f6f2e4;
+  }
+  .screen:disabled {
+    cursor: default;
+  }
+  .hand .screen:focus-visible {
+    outline-color: var(--yellow);
+    outline-offset: -5px;
+  }
+  .enlarge {
+    padding: 3px 9px 4px;
+    margin: -3px -6px -4px 0;
+    background: var(--paper);
+    color: var(--ink);
+    text-shadow: none;
+    transition: background 0.2s;
+  }
+  .hand .screen:hover .enlarge {
+    background: var(--yellow);
+  }
+  .screen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.88) contrast(1.05) sepia(0.1);
+  }
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.18) 0 1px,
+        transparent 1px 3px
+      ),
+      radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.5));
+  }
+  .osd {
+    position: absolute;
+    z-index: 2;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font: 26px/1 var(--osd);
+    text-shadow:
+      0 0 3px #000,
+      1px 1px 2px #000;
+  }
+  .osd.top {
+    top: 16px;
+  }
+  .osd.bottom {
+    bottom: 16px;
+  }
+  .fuzz {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: 0;
+    background-image: var(--noise);
+  }
+  .fuzz.on {
+    animation: fuzz 0.38s steps(4);
+  }
+  .nosignal {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    font: 32px/1.1 var(--osd);
+  }
+  .strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 16px 12px;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: #8a8172 #1c1a17;
+    background:
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 5px,
+          #ede6d6 5px 12px,
+          transparent 12px 17px
+        )
+        0 5px / 100% 5px no-repeat,
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 5px,
+          #ede6d6 5px 12px,
+          transparent 12px 17px
+        )
+        0 calc(100% - 5px) / 100% 5px no-repeat,
+      #1c1a17;
+  }
+  .strip button {
+    display: block;
+    width: 76px;
+    height: 57px;
+    border: 2px solid transparent;
+    background: #000;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .strip img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.72;
+  }
+  .strip button:hover img,
+  .strip button[aria-pressed="true"] img {
+    opacity: 1;
+  }
+  .strip button[aria-pressed="true"] {
+    border-color: var(--yellow);
+  }
+  .strip button:focus-visible {
+    outline-color: var(--yellow);
+    outline-offset: 1px;
+  }
+  .info {
+    padding: 24px 26px 26px;
+  }
+  .info h2 {
+    font-family: var(--hand);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .info p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .info .btn {
+    width: 100%;
+    margin-top: 20px;
+  }
+  .info .btn:hover,
+  .insert .btn:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .problem {
+    border-left: 5px solid var(--error);
+    background: #f6d9cc;
+    color: #6e1708 !important;
+    padding: 10px 12px;
+  }
+  .info .btn.second {
+    background: none;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    margin-top: 12px;
+  }
+  .info .btn.second:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .minor {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+  .minor button,
+  .cancel {
+    border: 0;
+    background: none;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 8px 0;
+  }
+  .minor button:hover,
+  .cancel:hover {
+    color: var(--error);
+  }
+}
+
+@keyframes slot {
+  from {
+    transform: translateY(-110px);
+    opacity: 0;
+  }
+}
+
+@keyframes wait {
+  to {
+    background: #4a362b;
+  }
+}
+
+@keyframes fuzz {
+  0% {
+    opacity: 1;
+    background-position: 0 0;
+  }
+  50% {
+    opacity: 0.8;
+    background-position: 60px 90px;
+  }
+  100% {
+    opacity: 0;
+    background-position: 130px 20px;
+  }
+}

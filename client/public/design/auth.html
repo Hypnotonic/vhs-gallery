@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account — VHS Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* same tokens as g3.html */
+  :root{
+    --paper:#EDE6D6; --ink:#1C1A17; --room:#1B1310;
+    --wood:#6B4128; --wood-dark:#3A2216;
+    --yellow:#F5C542; --orange:#F0954D; --red:#E4432B; --cyan:#2BAFAA;
+    --soft:#CDBFA9; --muted:#4A463E; --error:#A82613;
+    --glow:#F0954D;
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  body{
+    min-height:100vh; display:flex; flex-direction:column; overflow-x:hidden;
+    background:linear-gradient(#231815,#1B1310 70%,#130D0B); color:var(--paper); font-family:var(--mono);
+  }
+  a{color:inherit;}
+  button,input{font:inherit; color:inherit;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:4px;}
+  .wrap{width:min(1160px, 100% - 48px); margin-inline:auto;}
+
+  .scan,.grain{position:fixed; pointer-events:none;}
+  .scan{inset:0; z-index:40; background:repeating-linear-gradient(to bottom, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
+  .grain{inset:-200px; z-index:41; opacity:.065; animation:grain .7s steps(1) infinite;}
+  @keyframes grain{
+    0%{transform:translate(0,0);} 20%{transform:translate(-70px,40px);} 40%{transform:translate(50px,-90px);}
+    60%{transform:translate(-120px,-30px);} 80%{transform:translate(90px,80px);}
+  }
+  .stripe{height:10px; flex:none; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+
+  nav{position:relative; z-index:1; display:grid; grid-template-columns:1fr auto 1fr; align-items:start;}
+  nav > a:first-child{justify-self:start; margin-top:20px; padding:4px 0; font-size:13px; text-decoration:none; color:var(--soft);}
+  nav > a:first-child:hover{color:var(--yellow);}
+  .nav-pill{
+    background:var(--paper); color:var(--ink); text-decoration:none; white-space:nowrap;
+    font-family:var(--display); font-size:22px; letter-spacing:1px; padding:14px 28px 11px; border-radius:0 0 10px 10px;
+  }
+
+  main{flex:1; position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:center; padding:44px 0 72px;}
+  .glow{
+    position:absolute; z-index:-1; right:-10%; top:-15%; width:1000px; height:900px; max-width:140vw;
+    background:var(--glow); opacity:.32; transition:background-color 1s ease;
+    -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  }
+  .cols{display:grid; grid-template-columns:minmax(0,480px) minmax(0,480px); justify-content:space-between; align-items:center; gap:56px;}
+
+  /* ---------- paper insert with the form ---------- */
+  .insert{background:var(--paper); color:var(--ink); border-radius:6px; overflow:hidden; box-shadow:0 26px 50px rgba(0,0,0,.45);}
+  .modes{display:grid; grid-template-columns:1fr 1fr; background:var(--ink);}
+  .modes button{
+    border:0; background:none; cursor:pointer; color:var(--soft);
+    font-family:var(--display); font-size:22px; letter-spacing:.5px; padding:16px 12px 12px; border-radius:6px 6px 0 0;
+  }
+  .modes button:hover{color:var(--yellow);}
+  .modes button[aria-pressed="true"]{background:var(--paper); color:var(--ink);}
+  .modes button:focus-visible{outline-offset:-5px;}
+  .body{padding:34px 36px 38px;}
+  h1{font-family:var(--display); font-weight:400; font-size:clamp(40px,4.4vw,54px); line-height:.96; text-wrap:balance;}
+  .lead{font-size:14px; line-height:1.7; color:var(--muted); margin:12px 0 26px;}
+  .field{margin-bottom:20px;}
+  .field label{display:block; font-size:14px; font-weight:700; margin-bottom:7px;}
+  .field input{
+    width:100%; height:50px; padding:0 2px; font-size:17px; background:none;
+    border:0; border-bottom:2px solid var(--ink); border-radius:0;
+  }
+  .field input:focus-visible{outline:3px solid #13716D; outline-offset:2px;}
+  .field input[aria-invalid="true"]{border-color:var(--error);}
+  .pass{position:relative;}
+  .pass input{padding-right:76px;}
+  .pass button{position:absolute; right:4px; top:4px; height:42px; padding:0 12px; border:0; background:none; cursor:pointer; font-size:13px; text-decoration:underline; border-radius:3px;}
+  .pass button:focus-visible{outline-color:var(--cyan); outline-offset:-2px;}
+  .note{font-size:13px; line-height:1.5; margin-top:7px; color:var(--muted);}
+  .note.bad{color:var(--error); font-weight:700;}
+  .form-error{border-left:5px solid var(--error); background:#F6D9CC; color:#6E1708; font-size:14px; line-height:1.5; padding:12px 14px; margin-bottom:20px;}
+  .btn{
+    width:100%; border:0; border-radius:4px; cursor:pointer; background:#D2371F; color:#fff;
+    font-weight:700; font-size:16px; padding:17px 24px; transition:background .2s, color .2s;
+  }
+  .btn:hover{background:var(--ink);}
+  .btn:focus-visible{outline-color:var(--cyan);}
+  .btn[disabled]{background:var(--muted); cursor:progress;}
+  .aside{margin-top:18px; font-size:14px;}
+  .aside a{text-underline-offset:3px;} .aside a:hover{color:var(--error);}
+  .aside a:focus-visible,.done a:focus-visible{outline-color:#13716D;}
+  .done{padding:12px 0 6px; outline:none;}
+  .done .lead{margin-bottom:0;}
+
+  /* ---------- cassette and top-loading deck ---------- */
+  .deck{position:relative; padding-top:12px;}
+  .tape{
+    position:relative; width:64%; margin:0 auto -34px; aspect-ratio:187/108; padding:4.6% 4.6% 0; color:var(--ink);
+    border-radius:6px 6px 3px 3px; background:linear-gradient(#35302D,#1F1B19);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 10px 20px rgba(0,0,0,.35);
+    transition:transform .35s cubic-bezier(.2,.8,.3,1);
+  }
+  .deck[data-state="loading"] .tape{transform:translateY(34px);}
+  .deck[data-state="play"] .tape{transform:translateY(calc(100% - 12px)); transition:transform 1.1s cubic-bezier(.6,0,.35,1);}
+  .deck[data-state="error"] .tape{animation:reject .45s ease;}
+  @keyframes reject{0%{transform:translateY(34px);} 45%{transform:translateY(-16px);} 100%{transform:none;}}
+  .sticker{display:block; background:var(--paper); border-radius:2px; overflow:hidden;}
+  .sticker::before{content:""; display:block; height:7px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .owner{display:block; font-family:var(--hand); font-size:clamp(17px,2vw,25px); line-height:1.2; padding:7px 12px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .owner.blank{color:#8A8172;}
+  .meta{display:flex; justify-content:space-between; font-size:12px; padding:1px 12px 6px;}
+  .window{display:flex; justify-content:space-between; align-items:center; width:64%; height:29%; margin:4% auto 0; padding:0 5%; background:#0D0B0A; border-radius:4px; box-shadow:inset 0 0 0 1px #4A433E;}
+  .reel{height:80%; aspect-ratio:1; border-radius:50%; border:3px solid #D8D0C0; background:conic-gradient(#D8D0C0 0 12%, #2B2522 0 33%, #D8D0C0 0 45%, #2B2522 0 67%, #D8D0C0 0 79%, #2B2522 0);}
+
+  .vcr{position:relative; z-index:1; height:212px; padding:0 24px; border-radius:8px; background:linear-gradient(#4A4541,#2B2724 14%,#1F1C1A); box-shadow:inset 0 2px 0 rgba(255,255,255,.2), 0 20px 30px rgba(0,0,0,.45);}
+  .vcr::before{content:""; position:absolute; left:15%; right:15%; top:0; height:9px; background:#080706; border-radius:0 0 5px 5px;}
+  .front{display:flex; align-items:center; justify-content:space-between; gap:18px; padding-top:36px;}
+  .lcd{
+    flex:1; min-width:0; height:78px; display:flex; align-items:center; justify-content:center; background:#07100F; border-radius:5px;
+    box-shadow:inset 0 0 0 2px #0a0908, inset 0 0 22px rgba(43,175,170,.2);
+    font-family:'VT323',Consolas,monospace; font-size:52px; line-height:1; letter-spacing:2px; color:#6FF0E4; text-shadow:0 0 12px rgba(80,240,225,.7); white-space:nowrap;
+  }
+  .deck[data-state="idle"] .lcd span{animation:blink 1.2s steps(1) infinite;}
+  @keyframes blink{50%{opacity:.12;}}
+  .deck[data-state="error"] .lcd{color:#FF8467; text-shadow:0 0 12px rgba(255,90,60,.7);}
+  .led{width:12px; height:12px; flex:none; border-radius:50%; background:#4B1C14;}
+  .deck[data-state="loading"] .led,.deck[data-state="play"] .led{background:var(--red); box-shadow:0 0 12px var(--red);}
+  .keys{display:flex; gap:8px; margin-top:24px;}
+  .keys i{flex:1; height:26px; border-radius:3px; background:linear-gradient(#5A534E,#3A3531); box-shadow:0 3px 0 #0E0C0B;}
+  .keys i:last-child{background:linear-gradient(#E4432B,#A82C19);}
+  .plank{height:16px; margin:0 -34px; background:linear-gradient(#8A5735,var(--wood) 30%,var(--wood-dark)); box-shadow:0 14px 26px rgba(0,0,0,.5);}
+
+  @media (max-width:900px){
+    main{padding-top:32px;}
+    .cols{grid-template-columns:minmax(0,480px); justify-content:center; gap:44px;}
+    .owner{font-size:clamp(17px,5vw,25px);}
+    .plank{margin-inline:-18px;}
+  }
+  @media (max-width:600px){
+    .wrap{width:calc(100% - 36px);}
+    nav{grid-template-columns:1fr auto;}
+    .body{padding:28px 22px 30px;} .modes button{font-size:20px; padding-inline:6px; white-space:nowrap;}
+    .vcr{height:180px; padding:0 18px;}
+    .front{padding-top:28px;} .lcd{height:66px; font-size:42px;} .keys{margin-top:20px;}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="scan"></div><div class="grain" id="grain"></div>
+<div class="stripe"></div>
+<nav class="wrap" aria-label="Main">
+  <a href="g3.html">← Back to start</a>
+  <a class="nav-pill" href="g3.html">VHS GALLERY</a>
+</nav>
+
+<main>
+  <div class="glow"></div>
+  <div class="wrap cols">
+    <div class="insert">
+      <div class="modes" id="modes">
+        <button type="button" data-mode="register" aria-pressed="true">Create account</button>
+        <button type="button" data-mode="login" aria-pressed="false">Log in</button>
+      </div>
+      <div class="body">
+        <!-- method="post" keeps the password out of the address bar even without JavaScript -->
+        <form id="form" method="post" novalidate>
+          <h1 id="heading">Label your first tape.</h1>
+          <p class="lead" id="lead">One account, one shelf. Your photos stay yours.</p>
+          <div class="form-error" id="formError" role="alert" hidden></div>
+
+          <div class="field" id="nameField">
+            <label for="name">Name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="40" aria-describedby="nameNote">
+            <p class="note" id="nameNote" hidden></p>
+          </div>
+          <div class="field" id="emailField">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="emailNote">
+            <p class="note" id="emailNote" hidden></p>
+          </div>
+          <div class="field" id="passwordField">
+            <label for="password" id="passwordLabel">Password</label>
+            <div class="pass">
+              <input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="passwordNote">
+              <button type="button" id="reveal" aria-label="Show password">Show</button>
+            </div>
+            <p class="note" id="passwordNote">At least 8 characters.</p>
+          </div>
+          <button class="btn" id="submit">Create account</button>
+          <p class="aside" id="aside" hidden><a id="asideLink" href="#forgot"></a></p>
+        </form>
+        <div class="done" id="done" tabindex="-1" hidden>
+          <h1 id="doneTitle"></h1>
+          <p class="lead" id="doneText">Rewinding to your shelf…</p>
+          <p class="aside" id="doneAside" hidden><a href="#login">Back to log in</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck" id="deck" data-state="idle" aria-hidden="true">
+      <div class="tape">
+        <span class="sticker"><span class="owner blank" id="owner">Your name here</span><span class="meta"><span>Side A</span><span id="year"></span></span></span>
+        <span class="window"><span class="reel"></span><span class="reel"></span></span>
+      </div>
+      <div class="vcr">
+        <div class="front"><div class="lcd"><span id="lcd">12:00</span></div><span class="led"></span></div>
+        <div class="keys"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="plank"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ---- connect the backend here ----
+   API: base address of the auth endpoints, e.g. 'http://localhost:3001/auth'.
+        The page sends JSON to POST {API}/register and POST {API}/login,
+        {email} to POST {API}/forgot, and {password, token} to POST {API}/reset. The token comes
+        from the link in the email: auth.html?token=...#reset
+        While it is null the page runs as a demo: nothing is sent; only the name is kept
+        for this browser tab, so the shelf can show it.
+   NEXT_PAGE: where to go after a successful sign-up or log-in. */
+const API = null;
+const NEXT_PAGE = {register:'shelf.html#new', login:'shelf.html'};
+
+const $ = id => document.getElementById(id);
+const COPY = {
+  register:{title:'Create account', heading:'Label your first tape.', lead:'One account, one shelf. Your photos stay yours.', button:'Create account', glow:'#F0954D'},
+  login:{title:'Log in', heading:'Pick up where you paused.', lead:'Your shelf is just as you left it.', button:'Log in', glow:'#4FA7A2', aside:['Forgot your password?', '#forgot'], owner:'Welcome back'},
+  forgot:{title:'Forgot password', heading:'Lost the label?', lead:'Tell us your email and we’ll send a link for a new password.', button:'Send the link', glow:'#C99A5E', aside:['Back to log in', '#login'], owner:'Whose tapes?'},
+  reset:{title:'New password', heading:'Write a new label.', lead:'Choose a new password for your shelf.', button:'Save password', glow:'#C99A5E', aside:['Back to log in', '#login'], owner:'New password'}
+};
+const LCD = {idle:'12:00', loading:'LOADING', play:'PLAY ►', error:'EJECT'};
+let mode = 'register', busy = false;
+
+function deck(state){ $('deck').dataset.state = state; $('lcd').textContent = LCD[state]; }
+function note(id, text){
+  const el = $(id + 'Note'), hint = id === 'password' && (mode === 'register' || mode === 'reset') ? 'At least 8 characters.' : '';
+  el.textContent = text || hint; el.hidden = !el.textContent; el.classList.toggle('bad', !!text);
+  $(id).setAttribute('aria-invalid', !!text);
+}
+function formError(text){ $('formError').textContent = text || ''; $('formError').hidden = !text; }
+function label(){
+  const name = $('name').value.trim(), el = $('owner');
+  el.textContent = COPY[mode].owner || (name ? `${name}’s tapes` : 'Your name here');
+  el.classList.toggle('blank', mode === 'register' && !name);
+}
+function setMode(next){
+  if(busy) return;
+  mode = next; const c = COPY[mode];
+  document.title = `${c.title} — VHS Gallery`;
+  $('heading').textContent = c.heading; $('lead').textContent = c.lead; $('submit').textContent = c.button;
+  $('nameField').hidden = mode !== 'register'; $('emailField').hidden = mode === 'reset'; $('passwordField').hidden = mode === 'forgot';
+  $('modes').hidden = mode === 'forgot' || mode === 'reset'; $('passwordLabel').textContent = mode === 'reset' ? 'New password' : 'Password';
+  $('form').hidden = false; $('done').hidden = true;
+  $('aside').hidden = !c.aside; if(c.aside){ $('asideLink').textContent = c.aside[0]; $('asideLink').href = c.aside[1]; }
+  $('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  document.documentElement.style.setProperty('--glow', c.glow);
+  ['name','email','password'].forEach(id => note(id)); formError(); label(); deck('idle');
+}
+const fromHash = () => setMode(['login','forgot','reset'].find(m => location.hash === '#' + m) || 'register');
+
+function check(){
+  const errors = {};
+  if(mode === 'register' && !$('name').value.trim()) errors.name = 'Enter a name for the label.';
+  const email = $('email').value.trim();
+  if(mode === 'reset') ; else if(!email) errors.email = 'Enter your email.';
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'This email looks incomplete. Example: name@site.com';
+  const pw = $('password').value;
+  if(mode === 'forgot') ; else if(!pw) errors.password = 'Enter your password.';
+  else if(mode !== 'login' && pw.length < 8) errors.password = `Too short: ${pw.length} of 8 characters.`;
+  return errors;
+}
+async function send(data){
+  if(!API) return new Promise(r => setTimeout(r, 900));
+  let res;
+  try{
+    res = await fetch(`${API}/${mode}`, {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  }catch{ throw new Error('Can’t reach the server. Check your connection and try again.'); }
+  if(res.ok) return;
+  if(mode === 'reset' && res.status < 500) throw new Error('This link no longer works. Ask for a new one.');
+  if(res.status === 401) throw new Error('Email or password doesn’t match. Try again.');
+  if(res.status === 409) throw new Error('This email already has an account. Log in instead.');
+  throw new Error('Something went wrong on our side. Try again in a minute.');
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if(busy) return;
+  formError();
+  const errors = check();
+  ['name','email','password'].forEach(id => note(id, errors[id]));
+  const first = Object.keys(errors)[0];
+  if(first){ deck('error'); $(first).focus(); return; }
+
+  busy = true; $('submit').disabled = true; $('submit').textContent = 'Loading the tape…'; deck('loading');
+  const name = $('name').value.trim();
+  const data = {email:$('email').value.trim(), password:$('password').value};
+  if(mode === 'register') data.name = name;
+  if(mode === 'forgot') delete data.password;
+  if(mode === 'reset'){ delete data.email; data.token = new URLSearchParams(location.search).get('token'); }
+  try{
+    await send(data);
+    $('password').value = '';
+    deck('play'); $('lcd').textContent = {forgot:'SENT', reset:'SAVED'}[mode] || LCD.play;
+    $('doneTitle').textContent = {register:`You’re in, ${name}.`, login:'Welcome back.', forgot:'Check your mail.', reset:'New password saved.'}[mode];
+    $('doneText').textContent = {forgot:`If ${data.email} has an account, the link is on its way. Look in spam too.`, reset:'Log in with it now.'}[mode] || 'Rewinding to your shelf…';
+    $('doneAside').hidden = mode !== 'forgot' && mode !== 'reset';
+    $('modes').hidden = true; $('form').hidden = true; $('done').hidden = false; $('done').focus();
+    if(mode === 'register') try{ sessionStorage.setItem('vhs-name', name); }catch{}
+    if(mode === 'forgot' || mode === 'reset'){ busy = false; $('submit').disabled = false; return; }     // the reader leaves by the link
+    setTimeout(() => { location.href = NEXT_PAGE[mode]; }, 1500);
+  }catch(err){
+    busy = false; $('submit').disabled = false; $('submit').textContent = COPY[mode].button;
+    deck('error'); formError(err.message);
+  }
+});
+['name','email','password'].forEach(id => $(id).addEventListener('input', () => {
+  if($(id).getAttribute('aria-invalid') === 'true') note(id);
+  if($('deck').dataset.state === 'error') deck('idle');
+  label();
+}));
+$('reveal').addEventListener('click', () => {
+  const show = $('password').type === 'password';
+  $('password').type = show ? 'text' : 'password';
+  $('reveal').textContent = show ? 'Hide' : 'Show';
+  $('reveal').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  history.replaceState(null, '', '#' + b.dataset.mode); setMode(b.dataset.mode);
+});
+addEventListener('hashchange', fromHash);
+$('year').textContent = new Date().getFullYear();
+fromHash();
+
+const n = Object.assign(document.createElement('canvas'), {width:180, height:180}), nx = n.getContext('2d');
+const nd = nx.createImageData(180, 180);
+for(let i = 0; i < nd.data.length; i += 4){ nd.data[i] = nd.data[i+1] = nd.data[i+2] = Math.random() * 255; nd.data[i+3] = 255; }
+nx.putImageData(nd, 0, 0);
+$('grain').style.backgroundImage = `url(${n.toDataURL()})`;
+</script>
+</body>
+</html>

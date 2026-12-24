@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@source not "../../public";
+
+/* The tokens of the brand book: public/design/brandbook.html */
+:root {
+  --paper: #ede6d6;
+  --ink: #1c1a17;
+  --room: #1b1310;
+  --wood: #6b4128;
+  --wood-dark: #3a2216;
+  --yellow: #f5c542;
+  --orange: #f0954d;
+  --red: #e4432b;
+  --cyan: #2bafaa;
+  --soft: #cdbfa9;
+  --muted: #4a463e;
+  --error: #a82613;
+  --glow: #f0954d;
+  --row: 304px;
+  --display: var(--font-bebas-neue), "Arial Narrow", sans-serif;
+  --mono: var(--font-space-mono), Consolas, monospace;
+  --hand: var(--font-permanent-marker), "Segoe Print", cursive;
+  --osd: var(--font-vt323), Consolas, monospace;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-room: var(--room);
+  --color-yellow: var(--yellow);
+  --color-orange: var(--orange);
+  --color-red: var(--red);
+  --color-cyan: var(--cyan);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-error: var(--error);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
+  --font-hand: var(--hand);
+  --font-osd: var(--osd);
+}
+
+@layer base {
+  html {
+    line-height: normal;
+  }
+  a {
+    text-decoration: underline;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+html:has(.landing) {
+  scroll-behavior: smooth;
+}
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: linear-gradient(#231815, #1b1310 70%, #130d0b);
+  color: var(--paper);
+  font-family: var(--mono);
+}
+:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1160px, 100% - 48px);
+  margin-inline: auto;
+}
+
+/* film over the whole page: scanlines and drifting grain */
+.scan,
+.grain {
+  position: fixed;
+  pointer-events: none;
+}
+.scan {
+  inset: 0;
+  z-index: 40;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.05) 0 1px,
+    transparent 1px 3px
+  );
+}
+.grain {
+  inset: -200px;
+  z-index: 41;
+  opacity: 0.065;
+  background-image: var(--noise);
+  animation: grain 0.7s steps(1) infinite;
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-70px, 40px);
+  }
+  40% {
+    transform: translate(50px, -90px);
+  }
+  60% {
+    transform: translate(-120px, -30px);
+  }
+  80% {
+    transform: translate(90px, 80px);
+  }
+}
+
+.stripe {
+  height: 10px;
+  flex: none;
+  background: linear-gradient(90deg, var(--yellow), var(--orange), var(--red));
+}
+.nav-pill {
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 1px;
+  padding: 14px 28px 11px;
+  border-radius: 0 0 10px 10px;
+}
+
+@media (max-width: 600px) {
+  .wrap {
+    width: calc(100% - 36px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

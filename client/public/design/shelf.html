@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your shelf — VHS Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* same tokens as g3.html and auth.html */
+  :root{
+    --paper:#EDE6D6; --ink:#1C1A17; --room:#1B1310;
+    --wood:#6B4128; --wood-dark:#3A2216;
+    --yellow:#F5C542; --orange:#F0954D; --red:#E4432B; --cyan:#2BAFAA;
+    --soft:#CDBFA9; --muted:#4A463E; --error:#A82613;
+    --glow:#F0954D; --row:304px;
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+    --osd:'VT323',Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  body{min-height:100vh; overflow-x:hidden; background:linear-gradient(#231815,#1B1310 70%,#130D0B); color:var(--paper); font-family:var(--mono);}
+  a{color:inherit;}
+  button,input{font:inherit; color:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:4px;}
+  .wrap{width:min(1160px, 100% - 48px); margin-inline:auto;}
+
+  .scan,.grain{position:fixed; pointer-events:none;}
+  .scan{inset:0; z-index:40; background:repeating-linear-gradient(to bottom, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
+  .grain{inset:-200px; z-index:41; opacity:.065; background-image:var(--noise); animation:grain .7s steps(1) infinite;}
+  @keyframes grain{
+    0%{transform:translate(0,0);} 20%{transform:translate(-70px,40px);} 40%{transform:translate(50px,-90px);}
+    60%{transform:translate(-120px,-30px);} 80%{transform:translate(90px,80px);}
+  }
+  .stripe{height:10px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+
+  nav{position:relative; z-index:1; display:grid; grid-template-columns:1fr auto 1fr; align-items:start;}
+  .links{display:flex; gap:26px; padding-top:14px;}
+  .links:last-child{justify-content:flex-end;}
+  .links a{padding:8px 0 6px; font-size:13px; text-decoration:none; color:var(--soft); border-bottom:2px solid transparent;}
+  .links a:hover{color:var(--yellow);}
+  .links a[aria-current]{color:var(--paper); border-color:var(--yellow);}
+  @media (max-width:600px){nav{gap:12px;} .links{gap:14px;} nav .nav-pill{padding-inline:13px; font-size:20px;}}
+  .nav-pill{
+    grid-column:2; background:var(--paper); color:var(--ink); text-decoration:none; white-space:nowrap;
+    font-family:var(--display); font-size:22px; letter-spacing:1px; padding:14px 28px 11px; border-radius:0 0 10px 10px;
+  }
+
+  main{position:relative; isolation:isolate; padding:44px 0 90px; overflow-x:clip;}
+  .glow{
+    position:absolute; z-index:-1; right:-14%; top:-10%; width:1100px; height:1000px; max-width:150vw;
+    background:var(--glow); opacity:.34; transition:background-color 1.2s ease;
+    -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  }
+
+  .head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px 40px; flex-wrap:wrap;}
+  h1{
+    font-family:var(--display); font-weight:400; font-size:clamp(50px,6.4vw,84px); line-height:.94; overflow-wrap:anywhere;
+    text-shadow:.026em 0 0 rgba(228,67,43,.75), -.026em 0 0 rgba(43,175,170,.75);
+  }
+  .count{margin-top:12px; font-size:14px; color:var(--soft);}
+  .btn{
+    display:inline-block; border:0; border-radius:4px; background:#D2371F; color:#fff;
+    font-weight:700; font-size:15px; padding:16px 24px; transition:background .2s, color .2s;
+  }
+  .btn:hover{background:var(--yellow); color:var(--ink);}
+
+  .filters{display:flex; flex-wrap:wrap; gap:8px; margin:30px 0 22px;}
+  .filters button{border:1px solid #6A574A; border-radius:4px; background:none; color:var(--soft); font-size:13px; padding:9px 14px;}
+  .filters button:hover{border-color:var(--yellow); color:var(--yellow);}
+  .filters button[aria-pressed="true"]{background:var(--paper); border-color:var(--paper); color:var(--ink);}
+
+  .cols{display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:36px; align-items:start;}
+  .filters[hidden] + .cols{margin-top:34px;}
+
+  /* ---------- the cabinet: every row is --row high, so the planks are one repeating background ---------- */
+  .cabinet{
+    padding:18px 18px 0; border-radius:8px 8px 3px 3px;
+    background:
+      repeating-linear-gradient(92deg, rgba(0,0,0,.13) 0 1px, transparent 1px 5px, rgba(255,220,170,.035) 5px 6px, transparent 6px 11px),
+      linear-gradient(#7A4C30,#4A2C1B);
+    box-shadow:inset 0 2px 0 rgba(255,225,185,.28), 0 24px 40px rgba(0,0,0,.45);
+  }
+  .spines{
+    list-style:none; display:flex; flex-wrap:wrap; align-content:flex-start; column-gap:9px;
+    min-height:calc(var(--row) * 2); padding:0 16px;
+    background:linear-gradient(#0D0807, #1D120D 26%, #2A1A12 calc(100% - 17px), #9A6440 calc(100% - 16px), var(--wood) calc(100% - 10px), var(--wood-dark)) 0 0 / 100% var(--row);
+    box-shadow:inset 12px 0 18px -8px rgba(0,0,0,.7), inset -12px 0 18px -8px rgba(0,0,0,.7);
+  }
+  .spines li{height:var(--row); padding-bottom:16px; display:flex; align-items:flex-end;}
+  .spine{
+    position:relative; width:80px; height:250px; border:0; border-radius:4px 4px 2px 2px; padding:12px 9px; color:var(--ink);
+    display:flex; flex-direction:column;
+    background:linear-gradient(90deg,#191513,#3A3430 22%,#2A2522 70%,#14110F);
+    box-shadow:0 6px 10px rgba(0,0,0,.5);
+    transition:transform .35s cubic-bezier(.2,.8,.3,1), box-shadow .35s;
+  }
+  .spine .label{flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; background:var(--paper); border-top:12px solid var(--c); border-radius:2px; overflow:hidden;}
+  .spine b{
+    flex:1; min-height:0; writing-mode:vertical-rl; display:block; padding:10px 0 4px; max-width:100%;
+    font-family:var(--hand); font-weight:400; font-size:20px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .spine b.long{font-size:16px;}
+  .spine small{font-size:13px; padding:4px 0 6px;}
+  /* every other tape lives in a printed cardboard sleeve */
+  .spine.sleeve{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 20%,rgba(255,255,255,.14) 45%,transparent 70%,rgba(0,0,0,.3)), var(--c); padding:12px 0;}
+  .spine.sleeve .label{background:none; border-top:0; border-radius:0;}
+  .spine.sleeve small{font-size:19px; font-weight:700; line-height:1.2;}
+  .spine.sleeve .label::before{content:""; width:100%; height:12px; flex:none; background:linear-gradient(var(--ink) 0 3px,transparent 0 5px,var(--ink) 0 8px,transparent 0);}
+  .spine:hover{transform:translateY(-9px);}
+  .spine[aria-pressed="true"]{transform:translateY(-24px); box-shadow:0 26px 18px -6px rgba(0,0,0,.75), 0 0 34px -4px var(--glow);}
+  .spine.drop{outline:3px dashed var(--yellow); outline-offset:4px;}
+  .spine.fresh{animation:slot .6s cubic-bezier(.2,.8,.3,1);}
+  @keyframes slot{from{transform:translateY(-110px); opacity:0;}}
+  .spine.blank{background:none; border:2px dashed #8B7460; box-shadow:none; color:var(--soft); align-items:center; justify-content:center; gap:12px;}
+  .spine.blank b{flex:none; padding:0;}
+  .spine.blank i{font:400 34px/1 var(--display);}
+  .spine.blank:hover{border-color:var(--yellow); color:var(--yellow);}
+  .spine.ghost{background:#2C201A; box-shadow:none; animation:wait 1.4s ease-in-out infinite alternate;}
+  .spines li:nth-child(3n+2) .ghost{animation-delay:.25s;} .spines li:nth-child(3n) .ghost{animation-delay:.5s;}
+  @keyframes wait{to{background:#4A362B;}}
+  .loading .info,.loading .filters,.loading #new{display:none;}
+  .no-match{align-self:center; padding:0 12px; font-size:14px; line-height:1.7; color:var(--soft);}
+
+  /* ---------- the tape in your hands ---------- */
+  .hand{background:var(--paper); color:var(--ink); border-radius:6px; overflow:hidden; box-shadow:0 26px 50px rgba(0,0,0,.45);}
+  .hand :focus-visible{outline-color:#13716D;}
+  .hand.drop{outline:4px dashed var(--yellow); outline-offset:6px;}
+  .screen{position:relative; display:block; width:100%; border:0; padding:0; text-align:left; aspect-ratio:4/3; overflow:hidden; background:#0B0909; color:#F6F2E4;}
+  .screen:disabled{cursor:default;}
+  #screen:focus-visible{outline-color:var(--yellow); outline-offset:-5px;}
+  .grow{padding:3px 9px 4px; margin:-3px -6px -4px 0; background:var(--paper); color:var(--ink); text-shadow:none; transition:background .2s;}
+  #screen:hover .grow{background:var(--yellow);}
+  .screen img{display:block; width:100%; height:100%; object-fit:cover; filter:saturate(.88) contrast(1.05) sepia(.1);}
+  .screen::after{
+    content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5));
+  }
+  .osd{position:absolute; z-index:2; left:20px; right:20px; display:flex; justify-content:space-between; font:26px/1 var(--osd); text-shadow:0 0 3px #000, 1px 1px 2px #000;}
+  .osd.top{top:16px;} .osd.bottom{bottom:16px;}
+  .static{position:absolute; inset:0; z-index:1; opacity:0; background-image:var(--noise);}
+  .static.on{animation:static .38s steps(4);}
+  @keyframes static{0%{opacity:1; background-position:0 0;} 50%{opacity:.8; background-position:60px 90px;} 100%{opacity:0; background-position:130px 20px;}}
+  .nosignal{position:absolute; inset:0; display:grid; place-content:center; text-align:center; font:32px/1.1 var(--osd);}
+  .strip{
+    display:flex; gap:8px; overflow-x:auto; padding:16px 12px; list-style:none; scrollbar-width:thin; scrollbar-color:#8A8172 #1C1A17;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 5px / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 calc(100% - 5px) / 100% 5px no-repeat, #1C1A17;
+  }
+  .strip button{display:block; width:76px; height:57px; border:2px solid transparent; background:#000; border-radius:3px; overflow:hidden;}
+  .strip img{display:block; width:100%; height:100%; object-fit:cover; opacity:.72;}
+  .strip button:hover img,.strip button[aria-pressed="true"] img{opacity:1;}
+  .strip button[aria-pressed="true"]{border-color:var(--yellow);}
+  .strip button:focus-visible{outline-color:var(--yellow); outline-offset:1px;}
+  .info{padding:24px 26px 26px;}
+  .info h2{font-family:var(--hand); font-weight:400; font-size:30px; line-height:1.15; overflow-wrap:anywhere;}
+  .info p{font-size:14px; line-height:1.7; color:var(--muted); margin-top:8px;}
+  .info .btn{width:100%; margin-top:20px;}
+  .info .btn:hover,.insert .btn:hover{background:var(--ink); color:#fff;}
+  .problem{border-left:5px solid var(--error); background:#F6D9CC; color:#6E1708 !important; padding:10px 12px;}
+  .info .btn.second{background:none; color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); margin-top:12px;}
+  .info .btn.second:hover{background:var(--ink); color:var(--paper);}
+  .minor{display:flex; justify-content:space-between; margin-top:14px;}
+  .minor button,.cancel{border:0; background:none; font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:8px 0;}
+  .minor button:hover,.cancel:hover{color:var(--error);}
+
+  /* ---------- label editor ---------- */
+  dialog{margin:auto; border:0; background:none; color:var(--ink); width:min(500px, 100% - 28px); max-height:calc(100dvh - 28px); overflow:auto;}
+  dialog::backdrop{background:rgba(12,7,5,.8);}
+  /* a dialog opens above the page film, so the paper has its own faint, still texture */
+  .insert,.tape{color:var(--ink);}
+  .insert{position:relative; background:#E2D9C5; border-radius:3px; overflow:hidden; box-shadow:0 26px 60px rgba(0,0,0,.6);}
+  .insert form{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2)), repeating-linear-gradient(91deg,rgba(90,60,30,.035) 0 1px,transparent 1px 7px);}
+  .insert .scan,.insert .grain{position:absolute; inset:0;}
+  .insert .grain{opacity:.04; animation:none;}
+  .insert :focus-visible{outline-color:#13716D; outline-offset:2px;}
+  .preview{padding:28px 0 0; background:#1F1511;}
+  .tape{
+    width:min(270px,72%); margin:0 auto; aspect-ratio:187/104; padding:15px 15px 0;
+    border-radius:6px 6px 3px 3px; background:#292421; box-shadow:inset 0 0 0 1px #3A3430, inset 0 -8px 0 #1A1614;
+  }
+  .sticker{display:block; background:#E2D9C5; border-radius:2px; overflow:hidden; border-top:8px solid var(--c);}
+  .sticker b{display:block; font-family:var(--hand); font-weight:400; font-size:20px; line-height:1.2; padding:5px 10px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sticker span{display:flex; justify-content:space-between; font-size:12px; padding:1px 10px 5px;}
+  .window{display:flex; justify-content:space-between; align-items:center; width:64%; height:31%; margin:5% auto 0; padding:0 5%; background:#0D0B0A; border-radius:4px; box-shadow:inset 0 0 0 1px #4A433E;}
+  .reel{height:80%; aspect-ratio:1; border-radius:50%; border:3px solid #ADA493; background:conic-gradient(#ADA493 0 12%, #2B2522 0 33%, #ADA493 0 45%, #2B2522 0 67%, #ADA493 0 79%, #2B2522 0);}
+  .plank{height:14px; background:linear-gradient(#8A5735,var(--wood) 30%,var(--wood-dark));}
+  form,.insert .body{padding:28px 32px 30px;}
+  .insert .body{background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(122,84,48,.2));}
+  .insert .problem{font-size:14px; line-height:1.6; margin-bottom:18px;}
+  .insert .screen{aspect-ratio:3/2;} .insert .screen canvas{display:block; width:100%; height:100%; object-fit:contain;} .insert .screen::after{background:none;}
+  .tick{display:flex; align-items:center; gap:10px; font-size:14px; padding:4px 0; cursor:pointer;} .tick input{width:20px; height:20px; accent-color:var(--ink);}
+  .bar{height:12px; margin:12px 0 14px; background:var(--ink); border-radius:2px; overflow:hidden;} .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red)); transition:width .3s;}
+  form h2,.insert .body h2{overflow-wrap:anywhere; font-family:var(--display); font-weight:400; font-size:42px; line-height:1; margin-bottom:22px;}
+  .field{margin-bottom:20px; border:0;}
+  .field label,.field legend{display:block; font-size:14px; font-weight:700; margin-bottom:7px;}
+  /* filled in by hand, on a ruled line */
+  .field > input{width:100%; height:46px; padding:0 2px; font-size:17px; background:none; border:0; border-bottom:2px solid var(--ink); border-radius:0;}
+  .field > #fName{font-family:var(--hand); font-size:25px;}
+  .insert .btn{background:#B5341F; border-radius:3px;}
+  .field > input[aria-invalid="true"]{border-color:var(--error);}
+  .bad{font-size:13px; font-weight:700; color:var(--error); margin-top:7px;}
+  .choice{display:flex; flex-wrap:wrap; gap:8px;}
+  .choice label{position:relative; margin:0; font-weight:400;}
+  .choice input{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;}
+  .choice span{display:block; font-size:14px; padding:9px 13px; border:1px solid #6B6254; border-radius:2px;}
+  .choice input:checked + span{background:var(--ink); color:var(--paper);}
+  .choice input:focus-visible + span{outline:3px solid #13716D; outline-offset:2px;}
+  .choice.colors span{width:48px; height:36px; padding:0; background:var(--c) !important; filter:saturate(.8) brightness(.95);}
+  .choice.colors input:checked + span{box-shadow:inset 0 0 0 4px #E2D9C5; border:2px solid var(--ink);}
+  .actions{display:flex; align-items:center; gap:24px; margin-top:26px;}
+  .actions .btn{flex:1;}
+
+  /* ---------- the big television: the card screen grows into it ---------- */
+  .viewer .grain{opacity:.045;}      /* keep the photos clean */
+  .viewer{width:100%; height:100dvh; max-width:none; max-height:none; color:var(--paper); overflow:hidden auto; touch-action:pan-x;}
+  .viewer::backdrop{background:none;}
+  .dark{position:fixed; inset:0; background:radial-gradient(ellipse 75% 70% at 50% 42%, color-mix(in srgb, var(--glow) 30%, #120C0A), #0C0807);}
+  .stage{position:relative; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:18px 0;}
+  .tv{
+    --w:max(260px, min(100vw - 110px, (100dvh - 260px) * 4 / 3, 1240px));
+    flex:none; padding:18px 18px 0; border-radius:16px 16px 10px 10px; transform-origin:0 0;
+    background:repeating-linear-gradient(2deg, rgba(0,0,0,.13) 0 1px, transparent 1px 5px, rgba(255,220,170,.035) 5px 6px, transparent 6px 11px), linear-gradient(#7A4C30,#4A2C1B);
+    box-shadow:inset 0 2px 0 rgba(255,225,185,.2), 0 30px 60px rgba(0,0,0,.6);
+  }
+  .tv .screen{width:var(--w); border-radius:22px / 18px; box-shadow:0 0 0 10px #0E0C0B;}
+  .tv .screen img{object-fit:contain;}
+  .tv .osd{font-size:32px; left:30px; right:30px;} .tv .osd.top{top:24px;} .tv .osd.bottom{bottom:24px;}
+  .static.soft{animation:soft .26s steps(3);}
+  @keyframes soft{from{opacity:.45;} to{opacity:0; background-position:90px 60px;}}
+  /* clean photo: no scanlines, vignette, tint, grain or captions */
+  .tv .screen img{transition:filter .35s;} .tv .screen::after,.tv .osd span,.viewer .grain,.viewer .scan{transition:opacity .35s;}
+  .viewer.clean .screen img{filter:none;}
+  .viewer.clean .screen::after,.viewer.clean .osd span,.viewer.clean .grain,.viewer.clean .scan{opacity:0;}
+  .viewer.clean .static{display:none;}
+  .pills{display:flex; gap:10px; margin:-6px -10px -7px 0;}
+  .pills button{border:0; font:inherit; font-size:26px; padding:5px 12px 7px; margin:0;}
+  .pills button:hover,#vHold[aria-pressed="true"]{background:var(--yellow);}
+  .tv .screen.holdable{cursor:pointer;}
+  .tv .osd.bottom{align-items:flex-end;}
+  @media (max-width:600px){.pills{flex-direction:column; align-items:flex-end; gap:6px;}}
+  .keys{display:flex; align-items:center; gap:8px; width:var(--w); padding:26px 0 18px;}
+  .cap{flex:1; min-width:0; padding-right:12px;}
+  .keys #vSong{display:flex; gap:12px; max-width:100%; padding:1px 0; background:none; box-shadow:none; font-size:13px; color:#F0DFC6;}
+  .keys #vSong:hover:enabled{color:var(--yellow); background:none;} .keys #vSong:disabled{cursor:default;}
+  #vSongName{min-width:0; overflow:hidden; text-overflow:ellipsis;} #vSongNo{flex:none;}
+  .keys h2{flex:1; min-width:0; font-family:var(--hand); font-weight:400; font-size:22px; line-height:1.3; color:#F0DFC6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:12px;}
+  .keys button{border:0; border-radius:3px; background:#2B2522; color:var(--paper); font-size:14px; padding:11px 16px; box-shadow:0 3px 0 #120D0B; white-space:nowrap;}
+  .keys button:hover{background:var(--paper); color:var(--ink);}
+  .keys button:active{transform:translateY(2px); box-shadow:0 1px 0 #120D0B;}
+  .keys #vEject{background:#A5301C; margin-left:10px;} .keys #vEject:hover{background:var(--yellow);}
+  .under{flex:none; display:flex; align-items:center; gap:26px; max-width:calc(100% - 28px);}
+  .viewer .toast{bottom:auto; top:14px;}       /* the photo actions are at the bottom */
+  .under .strip{scrollbar-width:none; min-width:0; border-radius:3px;}
+  .acts{flex:none; display:grid; grid-template-columns:auto auto; column-gap:22px;}
+  .acts > *{border:0; background:none; color:var(--soft); font:inherit; font-size:13px; text-align:left; text-decoration:underline; text-underline-offset:3px; padding:9px 0; cursor:pointer;}
+  .acts > *:hover{color:var(--yellow);}
+  .acts > *:disabled{text-decoration:none; cursor:default; color:var(--soft);}
+  .acts select{width:120px;} .acts option{color:var(--ink); background:var(--paper);}
+  @media (max-width:600px){
+    .tv{--w:calc(100vw - 32px); padding:12px 12px 0;} .tv .screen{box-shadow:0 0 0 6px #0E0C0B; border-radius:14px;}
+    .tv.tall .screen{aspect-ratio:3/4; max-height:calc(100dvh - 476px);}
+    .tv .osd{font-size:25px; left:18px; right:18px;} .tv .osd.top{top:14px;} .tv .osd.bottom{bottom:14px;}
+    .keys{flex-wrap:wrap; padding-top:18px;} .keys h2,.cap{flex:0 0 100%; padding-right:0;} .keys #vSong{flex:none; padding:4px 0;} .keys button{flex:1; padding:13px 4px;} .keys #vEject{margin-left:0;}
+    .under{flex-direction:column; gap:8px;} .under .strip{max-width:100%;} .acts{column-gap:44px;}
+  }
+
+  /* ---------- soundtrack ---------- */
+  .sound{flex:none; width:150px; color:var(--soft); font-size:13px;}
+  .sound button{display:flex; justify-content:space-between; width:100%; border:0; background:none; font-size:13px; padding:4px 0; text-align:left;}
+  .sound button:hover:enabled{color:var(--yellow);} .sound button:disabled{cursor:default;}
+  .sound button b{font-weight:400;} .sound button[aria-pressed="true"] b{color:var(--yellow);}
+  .sound label{display:flex; align-items:center; gap:10px; padding:5px 0;}
+  .sound input,.pick input{flex:1; min-width:0; width:100%; height:20px; appearance:none; -webkit-appearance:none; background:transparent; cursor:pointer;}
+  .sound input::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .sound input::-moz-range-track{height:4px; border-radius:2px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .sound input::-webkit-slider-thumb{-webkit-appearance:none; width:10px; height:18px; margin-top:-7px; border-radius:2px; background:var(--paper);}
+  .sound input::-moz-range-thumb{width:10px; height:18px; border:0; border-radius:2px; background:var(--paper);}
+  .track-row{display:flex; align-items:baseline; gap:6px 18px; flex-wrap:wrap; margin-top:18px; padding-top:14px; border-top:2px dashed #A89A82; font-size:14px;}
+  .track-row span{flex:1 1 100%; overflow-wrap:anywhere;}
+  .track-row button{border:0; background:none; font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:6px 0;}
+  .track-row button:hover{color:var(--error);}
+  .spine .note{font:400 17px/1 var(--mono); padding-top:3px;}
+  .songs{list-style:none; max-height:236px; overflow-y:auto; border-top:1px solid #8E826E; scrollbar-width:thin; scrollbar-color:#6B6254 transparent;}
+  .songs li{display:flex; align-items:center; border-bottom:1px solid #8E826E; cursor:grab;}
+  .songs li.now{background:rgba(28,26,23,.1);} .songs li.over{box-shadow:inset 0 3px 0 var(--error);}
+  .song{flex:1; min-width:0; display:flex; align-items:baseline; gap:8px; border:0; background:none; text-align:left; padding:9px 4px 7px; font-family:var(--hand); font-size:17px;}
+  .song .num{flex:none; min-width:24px;} .song .title{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .song .len{flex:none; font:13px var(--mono);}
+  .tool{flex:none; width:32px; height:38px; border:0; background:none; font-size:17px;} .tool:hover:enabled{color:var(--error);} .tool:disabled{opacity:.3; cursor:default;}
+  .songs :focus-visible{outline-offset:-3px;}
+  .more{display:flex; justify-content:space-between; align-items:center; font-size:14px; margin:4px 0 14px;} .more button:disabled{text-decoration:none; cursor:progress;}
+  #sShuffleRow{margin-top:8px;}
+  .pick{position:relative; height:76px; background:var(--ink); border-radius:2px;}
+  .pick canvas{display:block; width:100%; height:100%;}
+  .pick input{position:absolute; inset:0; height:100%;}
+  .pick input::-webkit-slider-runnable-track{height:76px;} .pick input::-moz-range-track{height:76px;}
+  .pick input::-webkit-slider-thumb{-webkit-appearance:none; width:8px; height:76px; background:var(--yellow);}
+  .pick input::-moz-range-thumb{width:8px; height:76px; border:0; border-radius:0; background:var(--yellow);}
+  .insert .file{font-size:14px; line-height:1.5; margin-bottom:16px; overflow-wrap:anywhere;}
+  .from{display:flex; justify-content:space-between; align-items:center; font-size:14px; margin-top:10px;}
+  @media (max-width:600px){.sound{width:100%; display:grid; grid-template-columns:1fr 1fr; column-gap:28px;} .sound label{grid-column:1/-1;} .spine .note{padding:0 8px 0 0;}}
+
+  .toast{
+    position:fixed; z-index:30; left:50%; bottom:26px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 28px);
+    display:flex; align-items:center; gap:20px; background:var(--ink); color:var(--paper); border:1px solid #6A574A; border-radius:4px; font-size:14px; padding:12px 18px;
+  }
+  .toast button{border:0; background:none; color:var(--yellow); font-weight:700; text-decoration:underline; padding:6px 0;}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);}
+
+  /* narrow screens: the tapes lie in a pile, so labels read normally */
+  @media (max-width:960px){
+    .cols{grid-template-columns:minmax(0,1fr); gap:34px;}
+    .hand{order:-1; width:100%; max-width:520px; margin-inline:auto; scroll-margin-top:14px;}
+  }
+  @media (max-width:600px){
+    .wrap{width:calc(100% - 36px);}
+    main{padding-top:32px;}
+    .head .btn{width:100%;}
+    .cabinet{padding:12px 12px 0;}
+    .spines{display:block; min-height:0; padding:22px 10px 0; background:linear-gradient(#0D0807,#2A1A12); border-bottom:14px solid var(--wood);}
+    .spines li{height:auto; padding:0; margin-top:3px; display:block;}
+    .spine,.spine.sleeve{width:100%; height:56px; padding:7px 12px; flex-direction:row; border-radius:3px;}
+    .spine .label{flex-direction:row; border-top:0; border-left:12px solid var(--c); padding-right:12px;}
+    .spine.sleeve{background:linear-gradient(rgba(255,255,255,.14),transparent 40%,rgba(0,0,0,.2)), var(--c);}
+    .spine.sleeve .label{padding-right:0; border-left:0;}
+    .spine.sleeve .label::before{display:none;}
+    .spine b{writing-mode:horizontal-tb; min-width:0; padding:0 12px; text-align:left;}
+    .spine small{padding:0;}
+    .spine:hover{transform:none;} .spine[aria-pressed="true"]{transform:translateX(12px); box-shadow:0 0 0 2px var(--yellow);}
+    .spine.blank{margin-top:0;}
+    .no-match{padding:14px 4px;}
+    .info{padding:22px 20px;} form,.insert .body{padding:24px 20px;}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="scan"></div><div class="grain"></div>
+<div class="stripe"></div>
+<nav class="wrap" aria-label="Main">
+  <div class="links"><a href="shelf.html" aria-current="page">Shelf</a><a href="timeline.html">Timeline</a></div>
+  <a class="nav-pill" href="shelf.html">VHS GALLERY</a>
+  <div class="links"><a href="settings.html">Account</a></div>
+</nav>
+
+<main>
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="head">
+      <div><h1 id="title"></h1><p class="count" id="count"></p></div>
+      <button class="btn" type="button" id="new">Record a new tape</button>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Show genre"></div>
+    <div class="cols">
+      <div class="cabinet"><ul class="spines" id="spines" aria-label="Tapes"></ul></div>
+      <section class="hand" id="hand" aria-label="Selected tape">
+        <button class="screen" type="button" id="screen">
+          <img id="photo" alt="">
+          <span class="nosignal" id="nosignal"></span>
+          <span class="static" id="static"></span>
+          <span class="osd top"><span id="osdMode"></span><span id="osdCount"></span></span>
+          <span class="osd bottom"><span id="osdDate"></span><span class="grow" id="grow">Enlarge</span></span>
+        </button>
+        <ul class="strip" id="strip" aria-label="Photos on this tape"></ul>
+        <div class="info">
+          <h2 id="name"></h2>
+          <p id="about"></p>
+          <p class="problem" id="problem" role="alert" hidden></p>
+          <button class="btn" type="button" id="watch">Watch on the TV</button>
+          <button class="btn" type="button" id="add"></button>
+          <div class="track-row" id="trackRow"><span id="trackName"></span><button type="button" id="tAdd">Add music</button><button type="button" id="tStart">Edit playlist</button><button type="button" id="tRemove">Remove music</button></div>
+          <div class="minor" id="minor"><button type="button" id="edit">Edit label</button><button type="button" id="remove">Delete tape</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<input type="file" id="files" accept="image/*" multiple hidden>
+<input type="file" id="musicFile" accept="audio/*" multiple hidden>
+<audio id="music" preload="auto"></audio>
+<div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
+<p class="sr" id="say" role="status"></p>
+
+<dialog class="viewer" id="viewer" aria-labelledby="vName">
+  <div class="dark" id="dark"></div>
+  <div class="stage" id="stage">
+    <div class="tv" id="tv">
+      <div class="screen" id="vScreen">
+        <img id="vPhoto" alt="">
+        <div class="static" id="vStatic"></div>
+        <div class="osd top"><span id="vMode"></span><span id="vCount"></span></div>
+        <div class="osd bottom"><span id="vDate"></span><div class="pills"><button class="grow" type="button" id="vHold" hidden>Hold photo</button><button class="grow" type="button" id="vClean">Clean photo</button></div></div>
+      </div>
+      <div class="keys">
+        <div class="cap"><h2 id="vName"></h2><button type="button" id="vSong" hidden><span id="vSongName"></span><span id="vSongNo"></span></button></div>
+        <button type="button" id="vPrev" aria-label="Previous photo">◄◄ Back</button>
+        <button type="button" id="vPlay">Play</button>
+        <button type="button" id="vNext" aria-label="Next photo">Next ►►</button>
+        <button type="button" id="vEject" aria-label="Eject: back to the shelf">Eject</button>
+      </div>
+    </div>
+    <div class="under" id="under">
+      <div class="sound" role="group" aria-label="Sound"><button type="button" id="soundMusic">Music <b></b></button><button type="button" id="soundHiss">Tape hiss <b></b></button><label>Volume <input type="range" id="soundVolume" min="0" max="100"></label></div>
+      <ul class="strip" id="vStrip" aria-label="Photos"></ul>
+      <div class="acts" id="acts"><button type="button" id="aCover"></button><select id="aMove" aria-label="Move photo to another tape"><option value="">Move to…</option></select><a id="aSave" href="#" download>Save a copy</a><button type="button" id="aDelete">Delete photo</button></div>
+    </div>
+  </div>
+  <div class="scan"></div><div class="grain"></div>
+</dialog>
+
+<dialog id="dialog" aria-labelledby="formTitle">
+  <div class="insert">
+    <div class="scan"></div><div class="grain"></div>
+    <div class="preview" aria-hidden="true">
+      <div class="tape" id="sample"><span class="sticker"><b id="sName"></b><span><i id="sGenre" style="font-style:normal"></i><i id="sYear" style="font-style:normal"></i></span></span><span class="window"><span class="reel"></span><span class="reel"></span></span></div>
+      <div class="plank"></div>
+    </div>
+    <form id="form" novalidate>
+      <h2 id="formTitle"></h2>
+      <div class="field"><label for="fName">Name</label><input id="fName" name="name" maxlength="28" autocomplete="off" aria-describedby="fNameBad"><p class="bad" id="fNameBad" hidden>Write a name on the label.</p></div>
+      <fieldset class="field"><legend>Genre</legend><div class="choice" id="fGenre"></div></fieldset>
+      <div class="field"><label for="fDate">Date</label><input id="fDate" name="date" type="date" aria-describedby="fDateBad"><p class="bad" id="fDateBad" hidden>Pick a full date.</p></div>
+      <fieldset class="field"><legend>Label color</legend><div class="choice colors" id="fColor"></div></fieldset>
+      <div class="actions"><button class="btn" id="save"></button><button class="cancel" type="button" id="cancel">Cancel</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="upload" aria-labelledby="uTitle">
+  <div class="insert">
+    <div class="scan"></div><div class="grain"></div>
+    <div class="screen">
+      <canvas id="uPhoto" role="img"></canvas>
+      <div class="osd top"><span id="uMode"></span><span id="uCount"></span></div>
+    </div>
+    <ul class="strip" id="uStrip" aria-label="Photos to record"></ul>
+    <div class="body">
+      <h2 id="uTitle"></h2>
+      <div id="uSetup">
+        <p class="problem" id="uBad" role="alert" hidden></p>
+        <fieldset class="field"><legend>Look of the tape</legend><div class="choice" id="uLook"></div></fieldset>
+        <label class="tick" id="uAllRow"><input type="checkbox" id="uAll" checked> Same look for all photos</label>
+        <div class="actions"><button class="btn" type="button" id="uGo"></button><button class="cancel" type="button" id="uCancel">Cancel</button></div>
+      </div>
+      <div id="uRun" hidden>
+        <p id="uText" role="status"></p>
+        <div class="bar"><i id="uBar"></i></div>
+        <button class="cancel" type="button" id="uStop">Stop recording</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="soundBox" aria-labelledby="sTitle">
+  <div class="insert">
+    <div class="scan"></div><div class="grain"></div>
+    <div class="body">
+      <h2 id="sTitle"></h2>
+      <p class="problem" id="sBad" role="alert" hidden></p>
+      <p class="file" id="sEmpty">No songs yet. Add one or a whole playlist; they play in order while the photos change.</p>
+      <ol class="songs" id="sList" aria-label="Songs"></ol>
+      <div class="more"><button class="cancel" type="button" id="sAdd">Add songs</button><span id="sSum"></span></div>
+      <div id="sPart"><div class="pick"><canvas id="sWave" width="872" height="152" aria-hidden="true"></canvas><input type="range" id="sFrom" min="0" step="0.5" aria-label="Where the music starts"></div>
+      <div class="from"><span id="sTime"></span><button class="cancel" type="button" id="sListen">Listen</button></div></div>
+      <label class="tick" id="sShuffleRow"><input type="checkbox" id="sShuffle"> Shuffle the songs</label>
+      <div class="actions"><button class="btn" type="button" id="sSave">Save playlist</button><button class="cancel" type="button" id="sCancel">Cancel</button></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* Design demo: everything lives in memory and resets on reload.
+   shelf.html      a shelf that is already in use
+   shelf.html#new  the empty shelf of somebody who has just signed up
+   shelf.html#loading  while the tapes are being fetched
+   shelf.html#tape=5   opened from the timeline */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const MONTHS = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
+const stamp = d => { const [y, m, day] = d.split('-'); return `${MONTHS[m - 1]} ${day} ${y}`; };
+const counter = (i, n) => `${String(i + 1).padStart(2, '0')}/${String(n).padStart(2, '0')}`;
+const year = d => d.split('-')[0];
+const GENRES = ['Family','Trip','Party','Home','Random'];
+const COLORS = {Orange:'#F0954D', Teal:'#2BAFAA', Red:'#E4432B', Yellow:'#F5C542', Blue:'#7F9CCB'};
+
+/* ---- demo photos, drawn in code ---- */
+const W = 320, H = 240, TAU = Math.PI * 2;
+const paint = Object.assign(document.createElement('canvas'), {width:640, height:480});
+const g = paint.getContext('2d');
+const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
+function sky(...stops){
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([p, c]) => gr.addColorStop(p, c));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function halo(x, y, r, rgb, a){
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function disc(x, y, r, c){ g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function hills(base, amp, k, seed, c){
+  g.fillStyle = c; g.beginPath(); g.moveTo(-10, H);
+  for(let x = -10; x <= W + 10; x += 5) g.lineTo(x, base - amp * (Math.sin(x * k + seed) + .5 * Math.sin(x * k * 2.3 + seed * 2)));
+  g.lineTo(W + 10, H); g.fill();
+}
+
+/* four home videos, all drawn in code */
+function sea(t){
+  sky([0,'#5B4A78'],[.3,'#D9725A'],[.56,'#F7C46C']);
+  halo(200, 118, 110, '255,225,150', .8); disc(200, 118, 25, '#FFF0BE');
+  g.fillStyle = '#3B4A66'; g.fillRect(0, 134, W, H);
+  for(let i = 0; i < 58; i++){
+    const y = 136 + i * 1.25, w = (6 + i * .7) * (.5 + .5 * Math.sin(t * 2 + i * 1.7));
+    g.fillStyle = `rgba(255,205,130,${.75 - i * .008})`;
+    g.fillRect(200 - w + Math.sin(t + i * 2.1) * (4 + i * .3), y, w * 2, 1.2);
+  }
+  hills(132, 5, .035, 1, 'rgba(70,52,84,.55)');
+  g.fillStyle = '#3B4A66'; g.fillRect(0, 140, 90, 8);
+  const edge = 208 + Math.sin(t * .8) * 6;
+  g.fillStyle = '#F3DDBD'; g.beginPath(); g.moveTo(0, edge - 5);
+  for(let x = 0; x <= W; x += 8) g.lineTo(x, edge - 4 + Math.sin(x * .04 + t) * 3);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = '#9C6B50'; g.beginPath(); g.moveTo(0, edge);
+  for(let x = 0; x <= W; x += 8) g.lineTo(x, edge + Math.sin(x * .04 + t) * 3);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  // two people looking at the water
+  [[150,1],[170,.72]].forEach(([x, s]) => {
+    disc(x, 218 - 47 * s, 5.5 * s, '#2A1D26'); g.fillStyle = '#2A1D26';
+    g.beginPath(); g.moveTo(x - 5*s, 218 - 40*s); g.lineTo(x + 5*s, 218 - 40*s); g.lineTo(x + 8*s, 218 - 16*s); g.lineTo(x - 8*s, 218 - 16*s); g.fill();
+    g.fillRect(x - 4*s, 218 - 17*s, 3*s, 17*s); g.fillRect(x + 1*s, 218 - 17*s, 3*s, 17*s);
+  });
+  g.strokeStyle = '#4A3348'; g.lineWidth = 1.5;
+  for(let i = 0; i < 4; i++){
+    const x = (t * 9 + i * 37) % 380 - 30, y = 50 + i * 9 + Math.sin(t + i) * 4, f = 3 + Math.sin(t * 6 + i) * 2;
+    g.beginPath(); g.moveTo(x - 7, y - f); g.lineTo(x, y); g.lineTo(x + 7, y - f); g.stroke();
+  }
+}
+function road(t){
+  const hz = 122 + Math.sin(t * 7) * .8;
+  sky([0,'#2C4A66'],[.32,'#7A8E95'],[.52,'#F2B277']);
+  halo(110, hz - 4, 90, '255,220,160', .7);
+  hills(hz - 6, 13, .021, t * .02 + 2, '#5D6478'); hills(hz + 1, 7, .035, t * .05, '#474B4F');
+  g.fillStyle = '#7C6A3E'; g.fillRect(0, hz, W, H);
+  for(let i = 0; i < 16; i++){
+    const z = ((i / 16 + t * .35) % 1), y = hz + z * z * 120;
+    g.fillStyle = 'rgba(58,46,24,.25)'; g.fillRect(0, y, W, 1 + z * 7);
+  }
+  g.fillStyle = '#3A3836'; g.beginPath(); g.moveTo(157, hz); g.lineTo(163, hz); g.lineTo(330, H); g.lineTo(-10, H); g.fill();
+  for(let i = 0; i < 8; i++){
+    const z = ((i / 8 + t * .35) % 1), y = hz + z * z * 120, w = .5 + z * z * 7;
+    g.fillStyle = '#EBCB7A'; g.fillRect(160 - w / 2, y, w, 1 + z * z * 17);
+  }
+  for(let i = 0; i < 5; i++){
+    const z = ((i / 5 + t * .35) % 1), k = z * z, x = 168 + k * 210, y = hz + k * 90, h = 4 + k * 190;
+    g.fillStyle = '#2B2422'; g.fillRect(x, y - h, 1 + k * 7, h); g.fillRect(x - k * 24, y - h * .9, 1 + k * 54, 1 + k * 4);
+  }
+  // dashboard
+  g.fillStyle = '#17110F'; g.beginPath(); g.moveTo(0, 214); g.quadraticCurveTo(160, 194, W, 214); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.strokeStyle = '#0B0807'; g.lineWidth = 8; g.beginPath(); g.arc(86, 252, 48, Math.PI, TAU); g.stroke();
+}
+function cake(t){
+  sky([0,'#2A1420'],[1,'#4A2018']);
+  for(let i = 0; i < 16; i++) disc(rnd(i) * W, 18 + rnd(i + 40) * 95, 6 + rnd(i + 9) * 11, ['rgba(245,197,66,.17)','rgba(228,67,43,.2)','rgba(43,175,170,.17)'][i % 3]);
+  const f = 1 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05;
+  halo(160, 100, 155 * f, '255,170,70', .7);
+  g.fillStyle = '#7A3A24'; g.fillRect(0, 200, W, 40);
+  const tier = (x, y, w, h, side, top) => {
+    g.fillStyle = side; g.fillRect(x - w, y, w * 2, h);
+    g.beginPath(); g.ellipse(x, y + h, w, 10, 0, 0, TAU); g.fill();
+    g.fillStyle = top; g.beginPath(); g.ellipse(x, y, w, 10, 0, 0, TAU); g.fill();
+  };
+  g.fillStyle = '#D9C7AC'; g.beginPath(); g.ellipse(160, 207, 98, 14, 0, 0, TAU); g.fill();
+  tier(160, 156, 74, 44, '#C96F5E', '#F6DDBB');
+  g.fillStyle = '#F6DDBB';
+  for(let i = 0; i < 9; i++){ const x = 94 + i * 16.5; g.beginPath(); g.ellipse(x, 163 + Math.sin(i / 8 * Math.PI) * 5, 9, 8 + rnd(i) * 7, 0, 0, TAU); g.fill(); }
+  for(let i = 0; i < 7; i++){
+    const x = 108 + i * 17.3, y = 154 + Math.sin(i / 6 * Math.PI) * 5, s = Math.sin(t * 9 + i * 2) * 1.5;
+    g.fillStyle = ['#2BAFAA','#F5C542','#E4432B'][i % 3]; g.fillRect(x - 2, y - 30, 4, 30);
+    halo(x, y - 38, 20, '255,210,110', .75);
+    g.fillStyle = '#FFF3C4'; g.beginPath(); g.moveTo(x - 3, y - 34); g.quadraticCurveTo(x - 3, y - 41, x + s, y - 47); g.quadraticCurveTo(x + 4, y - 40, x + 3, y - 34); g.fill();
+  }
+}
+function snow(t){
+  sky([0,'#121C38'],[.75,'#3F5680']);
+  disc(262, 48, 13, '#E8E6D4'); halo(262, 48, 50, '220,225,235', .35);
+  hills(166, 9, .02, 4, '#5F789E'); hills(190, 5, .024, 1, '#BFD0E2');
+  const fir = (x, y, s) => { g.fillStyle = '#1B3038'; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(x, y - s * (1 - i * .22)); g.lineTo(x + s * (.2 + i * .08), y - s * (.52 - i * .24)); g.lineTo(x - s * (.2 + i * .08), y - s * (.52 - i * .24)); g.fill(); } };
+  fir(38, 194, 84); fir(72, 198, 58); fir(290, 198, 92);
+  g.fillStyle = '#4A2E2A'; g.fillRect(122, 140, 100, 56);
+  g.fillStyle = '#6A3A30'; g.fillRect(196, 96, 12, 28);
+  g.fillStyle = '#DCE6F0'; g.beginPath(); g.moveTo(110, 144); g.lineTo(172, 100); g.lineTo(234, 144); g.fill();
+  halo(172, 172, 80, '255,190,90', .4);
+  g.fillStyle = '#FFD27A'; g.fillRect(134, 154, 20, 20); g.fillRect(190, 154, 20, 20);
+  g.fillStyle = '#2B1A18'; g.fillRect(163, 158, 18, 38); g.fillRect(143, 154, 2, 20); g.fillRect(199, 154, 2, 20);
+  for(let i = 0; i < 17; i++) disc(114 + i * 7.2, 146 + (i % 2) * 2, 1.7, Math.floor(t * 2 + i) % 3 ? ['#E4432B','#F5C542','#2BAFAA'][i % 3] : '#5a4a48');
+  for(let i = 0; i < 6; i++) disc(202 + Math.sin(t * .6 + i) * 4 + i * 2, 92 - ((t * 7 + i * 10) % 60), 4 + i * .8, 'rgba(210,220,235,.13)');
+  for(let i = 0; i < 100; i++){
+    const s = .6 + rnd(i) * 1.5;
+    disc((rnd(i + 7) * W + Math.sin(t * .8 + i) * 9 + W) % W, (rnd(i + 99) * H + t * 17 * s) % H, s, 'rgba(245,248,255,.85)');
+  }
+}
+function city(t){
+  sky([0,'#141632'],[.6,'#5A3560'],[1,'#C9664E']);
+  disc(70, 52, 12, '#F0E3C0');
+  for(let k = 0; k < 2; k++) for(let i = 0; i < 11; i++){
+    const x = i * 32 - 8 + k * 9, top = (k ? 120 : 78) + rnd(i + k * 31) * 62;
+    g.fillStyle = k ? '#15101F' : '#2C2140'; g.fillRect(x, top, 29, H);
+    for(let y = top + 7; y < 216; y += 10) for(let c = 0; c < 3; c++) if(rnd(x * 3 + y * 7 + c + Math.floor(t / 4)) > .5){ g.fillStyle = k ? '#FFCF7A' : '#B98A6A'; g.fillRect(x + 4 + c * 8, y, 5, 5); }
+  }
+  g.fillStyle = '#0C0910'; g.fillRect(0, 212, W, 30);
+  for(let i = 0; i < 9; i++){ const x = (i * 43 + t * 26) % 350 - 15; halo(x, 224, 14, i % 2 ? '255,90,60' : '255,230,170', .8); disc(x, 224, 2, '#FFF0D0'); }
+}
+function camp(t){
+  sky([0,'#0E1B30'],[.7,'#2C5060'],[1,'#3E6A66']);
+  for(let i = 0; i < 70; i++) disc(rnd(i) * W, rnd(i + 50) * 110, .5 + rnd(i + 8), `rgba(255,250,225,${.4 + rnd(i + 3) * .6})`);
+  hills(130, 16, .018, 3, '#1D3743'); g.fillStyle = '#3B6470'; g.fillRect(0, 142, W, 44);
+  for(let i = 0; i < 16; i++){ g.fillStyle = 'rgba(200,225,220,.25)'; g.fillRect(rnd(i) * W, 146 + i * 2.4, 14 + Math.sin(t + i) * 9, 1); }
+  hills(186, 4, .03, 1, '#17241F');
+  halo(214, 200, 110, '255,150,60', .55);
+  g.fillStyle = '#E08A3C'; g.beginPath(); g.moveTo(50, 208); g.lineTo(102, 136); g.lineTo(158, 208); g.fill();
+  g.fillStyle = '#A9552A'; g.beginPath(); g.moveTo(102, 136); g.lineTo(158, 208); g.lineTo(124, 208); g.fill();
+  g.fillStyle = '#FFD98A'; g.beginPath(); g.moveTo(98, 152); g.lineTo(82, 208); g.lineTo(112, 208); g.fill();
+  [['#E4432B',34,13],['#F0954D',25,9],['#FFE08A',15,5]].forEach(([c, h, w]) => { g.fillStyle = c; g.beginPath(); g.moveTo(214 - w, 208); g.quadraticCurveTo(214 - w, 208 - h * .6, 214 + Math.sin(t * 6) * 4, 208 - h); g.quadraticCurveTo(214 + w, 208 - h * .5, 214 + w, 208); g.fill(); });
+  g.fillStyle = '#3A2418'; g.fillRect(196, 206, 36, 5);
+}
+function fireworks(t){
+  sky([0,'#0B0B22'],[1,'#3A1F42']);
+  [[86,72,58,'#F5C542'],[212,58,66,'#E4432B'],[158,122,42,'#2BAFAA'],[272,124,36,'#F0954D']].forEach(([x, y, r, c], k) => {
+    const s = r * (.72 + .28 * Math.sin(t + k * 2)); halo(x, y, r * 1.3, '255,210,160', .24);
+    for(let i = 0; i < 22; i++){ const a = i / 22 * TAU; g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + Math.cos(a) * s * .3, y + Math.sin(a) * s * .3); g.quadraticCurveTo(x + Math.cos(a) * s * .8, y + Math.sin(a) * s * .8, x + Math.cos(a) * s, y + Math.sin(a) * s + 7); g.stroke(); disc(x + Math.cos(a) * s, y + Math.sin(a) * s + 7, 1.8, '#FFF3CF'); }
+  });
+  for(let i = 0; i < 13; i++){ const x = i * 27 - 2, h = 30 + rnd(i) * 16; disc(x, H - h, 9, '#0B0710'); g.fillStyle = '#0B0710'; g.fillRect(x - 13, H - h + 8, 26, 60); }
+}
+function cat(t){
+  sky([0,'#6E3F2C'],[1,'#43241A']);
+  g.fillStyle = '#EBD9B4'; g.fillRect(70, 18, 180, 160);
+  const gr = g.createLinearGradient(0, 26, 0, 170); gr.addColorStop(0, '#8FB9C4'); gr.addColorStop(1, '#F6D49A'); g.fillStyle = gr; g.fillRect(78, 26, 164, 144);
+  for(let i = 0; i < 7; i++) disc(92 + i * 23, 164 - rnd(i) * 16, 18, '#7E9A5C');
+  g.fillStyle = '#EBD9B4'; g.fillRect(156, 26, 7, 144); g.fillRect(56, 172, 208, 14);
+  g.fillStyle = '#C5553A'; [[38,1],[282,-1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x - d * 14, 8); g.lineTo(x + d * 58, 8); g.quadraticCurveTo(x + d * 48, 110, x + d * 16, 206); g.lineTo(x - d * 14, 206); g.fill(); });
+  g.fillStyle = '#2A1C1A'; g.beginPath(); g.ellipse(196, 146, 23, 29, 0, 0, TAU); g.fill(); disc(196, 108, 16, '#2A1C1A');
+  [-1, 1].forEach(d => { g.beginPath(); g.moveTo(196 + d * 15, 106); g.lineTo(196 + d * 13, 84); g.lineTo(196 + d * 3, 95); g.fill(); });
+  g.strokeStyle = '#2A1C1A'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(212, 170); g.quadraticCurveTo(246, 190 + Math.sin(t) * 6, 230, 212 + Math.sin(t) * 5); g.stroke();
+}
+/* four shots of one scene: the whole view, then closer framings */
+const SHOTS = [[0,1,0,0],[5,1.7,.6,.7],[11,1.5,.1,.35],[19,2.2,.55,.5]];
+const shoot = scene => SHOTS.map(([t, z, x, y]) => {
+  g.setTransform(2 * z, 0, 0, 2 * z, -640 * (z - 1) * x, -480 * (z - 1) * y);
+  scene(t); return paint.toDataURL('image/jpeg', .86);
+});
+
+let nextId = 1;
+const make = (name, genre, date, c, glow, scene) => ({id:nextId++, name, genre, date, c, glow, photos:scene ? shoot(scene) : []});
+const isNew = location.hash === '#new';
+let tapes = isNew || location.hash === '#loading' ? [] : [
+  make('new folder (3)',   'Random', '2003-05-11', '#7F9CCB', '#7F9CCB'),
+  make('City lights',      'Trip',   '2001-10-06', '#E4432B', '#A8567A', city),
+  make('Hello, 2000!',     'Party',  '1999-12-31', '#F5C542', '#B8568A', fireworks),
+  make('Camp at the lake', 'Trip',   '1999-07-18', '#2BAFAA', '#3F8F8C', camp),
+  make('First snow',       'Home',   '1998-12-24', '#7F9CCB', '#5C86C4', snow),
+  make('Birthday #7',      'Party',  '1997-03-21', '#E4432B', '#E4632B', cake),
+  make('Road trip',        'Trip',   '1996-09-02', '#2BAFAA', '#C99A5E', road),
+  make('Biscuit',          'Home',   '1995-04-09', '#F5C542', '#D9A05A', cat),
+  make('Summer, sea',      'Family', '1994-08-14', '#F0954D', '#F0954D', sea)
+];
+let owner = 'Anna';
+try{ owner = sessionStorage.getItem('vhs-name') || owner; }catch{}
+
+const linked = +(location.hash.match(/^#tape=(\d+)$/) || [])[1];
+let selected = tapes.find(x => x.id === linked) || tapes.find(x => x.name === 'Summer, sea') || null, shot = 0, filter = 'All', editing = null, toastTimer;
+const shown = () => tapes.filter(x => filter === 'All' || x.genre === filter);
+
+/* ---- drawing the page ---- */
+function drawShelf(freshId){
+  const list = $('spines'); list.replaceChildren();
+  shown().forEach(tape => {
+    const li = el('li'), b = el('button', 'spine' + (tape.id % 2 ? '' : ' sleeve') + (tape.id === freshId ? ' fresh' : ''));
+    b.type = 'button'; b.dataset.id = tape.id; b.style.setProperty('--c', tape.c); b.title = tape.name;
+    b.setAttribute('aria-pressed', tape === selected);
+    b.setAttribute('aria-label', `${tape.name}. ${tape.genre}, ${year(tape.date)}, ${plural(tape.photos.length, 'photo')}${songs(tape).length ? ', with music' : ''}`);
+    const label = el('span', 'label'); label.append(el('b', tape.name.length > 14 ? 'long' : '', tape.name), ...(songs(tape).length ? [el('i', 'note', '♪')] : []), el('small', '', year(tape.date)));
+    b.append(label); b.onclick = () => select(tape, true);
+    dropTarget(b, () => tape);
+    li.append(b); list.append(li);
+  });
+  const li = el('li'), b = el('button', 'spine blank'); b.type = 'button'; b.onclick = () => openForm();
+  b.append(el('i', '', '+'), el('b', '', 'New tape')); b.firstChild.setAttribute('aria-hidden', 'true');
+  li.append(b); list.append(li);
+  if(tapes.length && !shown().length) list.append(el('li', 'no-match', `No ${filter} tapes yet.`));
+
+  $('title').textContent = `${owner}’s shelf`;
+  $('count').textContent = tapes.length ? `${plural(tapes.length, 'tape')}, ${plural(tapes.reduce((s, x) => s + x.photos.length, 0), 'photo')}` : 'No tapes yet';
+  $('filters').hidden = !tapes.length;
+  $('filters').querySelectorAll('button').forEach(f => f.setAttribute('aria-pressed', f.textContent === filter));
+}
+function drawPhoto(){
+  const n = selected ? selected.photos.length : 0;
+  $('photo').hidden = !n; $('nosignal').hidden = !!n;
+  if(n){ $('photo').src = selected.photos[shot]; $('photo').alt = `${selected.name}, photo ${shot + 1} of ${n}`; }
+  else $('photo').removeAttribute('src');
+  $('nosignal').textContent = selected ? 'BLANK TAPE' : 'NO TAPE';
+  $('osdMode').textContent = n ? 'PAUSE ❚❚' : 'STOP ■';
+  $('osdCount').textContent = n ? counter(shot, n) : '';
+  $('osdDate').textContent = selected ? stamp(selected.date) : '';
+  $('screen').disabled = !n; $('grow').hidden = !n;
+  $('screen').setAttribute('aria-label', n ? `Enlarge photo ${shot + 1} of ${n}` : $('nosignal').textContent);
+  [$('strip'), $('vStrip')].forEach(s => s.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === shot)));
+  $('aCover').disabled = shot === 0; $('aCover').textContent = shot ? 'Make cover' : 'This is the cover';
+  $('aSave').href = n ? selected.photos[shot] : '#'; $('aSave').download = selected ? `${selected.name} ${shot + 1}.jpg` : '';
+  if($('viewer').open) drawViewer();
+}
+function fillStrip(strip, tape, go){
+  strip.replaceChildren(); strip.hidden = !tape || !tape.photos.length;
+  if(tape) tape.photos.forEach((src, i) => {
+    const li = el('li'), b = el('button'), img = el('img'); img.src = src; img.alt = '';
+    b.type = 'button'; b.setAttribute('aria-label', `Photo ${i + 1}`); b.append(img);
+    b.onclick = () => go(i); li.append(b); strip.append(li);
+  });
+}
+function drawHand(){
+  const tape = selected, full = !!tape && tape.photos.length > 0;
+  fillStrip($('strip'), tape, i => { shot = i; drawPhoto(); });
+  $('watch').hidden = !full; $('add').classList.toggle('second', full);      // one red button at a time
+  $('name').textContent = tape ? tape.name : 'Nothing on the shelf yet.';
+  $('about').textContent = !tape ? 'Start with one tape: a trip, a birthday, or that folder you keep meaning to sort.'
+    : tape.photos.length ? `${tape.genre}, ${plural(tape.photos.length, 'photo')}` : `${tape.genre}. Nothing recorded yet. Drop photos here or pick them from your computer.`;
+  $('add').textContent = tape ? 'Add photos' : 'Label your first tape';
+  const music = songs(tape).length;
+  $('trackRow').hidden = !tape; $('trackName').textContent = music ? `♪ ${playlistText(tape.tracks)}` : ''; $('trackName').hidden = !music;
+  $('tAdd').textContent = music ? 'Add songs' : 'Add music'; $('tStart').hidden = $('tRemove').hidden = !music;
+  $('minor').hidden = !tape; $('problem').hidden = true;
+  document.documentElement.style.setProperty('--glow', tape ? tape.glow : '#8A5A3C');
+  drawPhoto();
+}
+function select(tape, fromClick){
+  selected = tape; shot = 0; drawHand();
+  $('spines').querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-pressed', !!tape && +b.dataset.id === tape.id));
+  const s = $('static'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+  if(fromClick && matchMedia('(max-width:960px)').matches) $('hand').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start'});
+}
+const spineOf = tape => $('spines').querySelector(tape ? `[data-id="${tape.id}"]` : '.blank');
+
+/* what the television needs to know about this page */
+const originals = new Map();                       // photo with a tape look -> the untouched one
+const caption = () => selected, source = () => $('screen');
+$('screen').onclick = $('watch').onclick = () => openViewer();
+
+/* ---- sound: one playlist per tape. Music, tape hiss and "Clean photo" are three separate switches ---- */
+const MUSIC_MB = 15, isMusic = f => f.type.startsWith('audio/') || /\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name);
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const prefs = {music:true, hiss:false, volume:70};
+try{ Object.assign(prefs, JSON.parse(localStorage.getItem('vhs-sound'))); }catch{}
+let fading, air = null;
+const hasSound = () => prefs.hiss || prefs.music && songs(selected).length > 0;
+const songs = tape => tape && tape.tracks || [];
+const playlistText = t => t.length === 1 ? `${t[0].name}, ${clock(t[0].duration)}` : `${t.length} songs, ${clock(t.reduce((s, x) => s + x.duration, 0))}`;
+function drawSound(){
+  const n = songs(selected).length, has = n > 0;
+  $('vSong').hidden = !has || !prefs.music; $('vSong').disabled = n < 2;
+  if(has){ $('vSongName').textContent = `♪ ${song().name}`; $('vSongNo').textContent = n > 1 ? `${turn + 1}/${n} ►►` : ''; $('vSong').setAttribute('aria-label', n > 1 ? `Now ${song().name}, ${turn + 1} of ${n}. Next song` : `Music: ${song().name}`); }
+  $('soundMusic').disabled = !has; $('soundMusic').lastChild.textContent = !has ? 'none' : prefs.music ? 'on' : 'off'; $('soundMusic').setAttribute('aria-pressed', has && prefs.music);
+  $('soundHiss').lastChild.textContent = prefs.hiss ? 'on' : 'off'; $('soundHiss').setAttribute('aria-pressed', prefs.hiss); $('soundVolume').value = prefs.volume;
+  $('music').volume = prefs.volume / 100;
+  if($('viewer').open) drawHold();
+}
+function hiss(on){
+  if(on && !air){
+    const ctx = new AudioContext(), len = ctx.sampleRate * 2, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), cut = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = noise; src.loop = true; cut.type = 'highpass'; cut.frequency.value = 2600; gain.gain.value = 0;
+    src.connect(cut).connect(gain).connect(ctx.destination); src.start(); air = {ctx, gain};
+  }
+  if(air){ if(on) air.ctx.resume(); air.gain.gain.setTargetAtTime(on ? .035 * prefs.volume / 100 : 0, air.ctx.currentTime, .12); }
+}
+/* what plays now: the order is dealt once per visit to the television */
+let order = [], turn = 0;
+const song = () => songs(selected)[order[turn]];
+function dealSongs(){
+  order = songs(selected).map((_, i) => i); turn = 0; $('music').dataset.now = '';
+  if(selected.shuffle) for(let i = order.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
+}
+function nextSong(){ turn = (turn + 1) % order.length; $('music').dataset.now = ''; drawSound(); if(playing) tvSound(true); }
+$('vSong').onclick = nextSong;
+// called by the television: true on Play, false on Pause and Eject
+function tvSound(on){
+  const a = $('music'), s = song();
+  clearInterval(fading); hiss(on && prefs.hiss); a.volume = prefs.volume / 100;
+  if(on){
+    if(!s || !prefs.music) return a.pause();
+    if(a.dataset.now !== String(turn)){ a.src = s.url; a.dataset.now = turn; a.currentTime = s.start; }
+    a.play().catch(() => {});
+  }else if(!a.paused) fading = setInterval(() => { a.volume = Math.max(0, a.volume - .08); if(a.volume === 0){ clearInterval(fading); a.pause(); } }, 40);
+}
+function setPref(change){
+  Object.assign(prefs, change); try{ localStorage.setItem('vhs-sound', JSON.stringify(prefs)); }catch{}
+  drawSound(); if(playing) tvSound(true);
+}
+$('soundMusic').onclick = () => setPref({music:!prefs.music});
+$('soundHiss').onclick = () => setPref({hiss:!prefs.hiss});
+$('soundVolume').oninput = e => setPref({volume:+e.target.value});
+$('music').onended = () => {
+  if(listening) return listen(false);
+  if(playing) nextSong();
+};
+
+/* the playlist: a draft is edited in the dialog and lands on the tape with Save */
+const MAX_SONGS = 30;
+let draft = null, listening = false;
+async function readSong(file){
+  if(file.size > MUSIC_MB * 1048576) throw new Error(`larger than ${MUSIC_MB} MB`);
+  try{                                             // a low sample rate is plenty for the picture of the sound
+    const pcm = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await file.arrayBuffer()), d = pcm.getChannelData(0), step = Math.max(1, Math.floor(d.length / 109));
+    const peaks = Array.from({length:109}, (_, i) => { let m = 0; for(let k = i * step; k < Math.min(d.length, (i + 1) * step); k += 4) m = Math.max(m, Math.abs(d[k])); return m; });
+    return {name:file.name.replace(/\.[^.]+$/, ''), url:URL.createObjectURL(file), start:0, duration:pcm.duration, peaks};
+  }catch{ throw new Error('doesn’t open as music'); }
+}
+async function addMusic(tape, files){
+  if(!draft) openMusic(tape);
+  const job = draft, failed = []; let first = -1;
+  for(const [i, file] of files.entries()){
+    $('sAdd').textContent = `Reading ${i + 1} of ${files.length}…`; $('sAdd').disabled = $('sSave').disabled = true;
+    if(job.tracks.length >= MAX_SONGS){ failed.push(`${file.name}: the tape is full, ${MAX_SONGS} songs at most`); continue; }
+    try{ const song = await readSong(file); if(draft !== job) return; job.tracks.push(song); if(first < 0) first = job.tracks.length - 1; }
+    catch(e){ failed.push(`${file.name}: ${e.message}`); }
+    if(draft !== job) return;                      // closed meanwhile
+    drawList();
+  }
+  $('sAdd').textContent = 'Add songs'; $('sAdd').disabled = $('sSave').disabled = false;
+  if(first >= 0) job.at = first;
+  drawList();
+  $('sBad').hidden = !failed.length;
+  $('sBad').textContent = failed.length > 3 ? `Skipped ${failed.length} files. We take MP3 and M4A songs up to ${MUSIC_MB} MB.` : `Skipped ${failed.join('; ')}.`;
+}
+function openMusic(tape){
+  draft = {tape, tracks:songs(tape).map(x => ({...x})), at:0, shuffle:!!tape.shuffle};
+  $('sTitle').textContent = `Music for “${tape.name}”`; $('sBad').hidden = true; $('sShuffle').checked = draft.shuffle;
+  $('sAdd').textContent = 'Add songs'; $('sAdd').disabled = $('sSave').disabled = false;
+  drawList(); $('soundBox').showModal();
+}
+function drawList(){
+  const {tracks, at} = draft, list = $('sList'); list.replaceChildren();
+  tracks.forEach((song, i) => {
+    const li = el('li', i === at ? 'now' : ''), pick = el('button', 'song'); pick.type = 'button'; pick.setAttribute('aria-pressed', i === at);
+    pick.append(el('span', 'num', `${i + 1}.`), el('span', 'title', song.name), el('span', 'len', clock(song.duration)));
+    pick.onclick = () => { listen(false); draft.at = i; drawList(); list.children[i].firstChild.focus(); };
+    li.append(pick);
+    [['↑', 'Move up', -1], ['↓', 'Move down', 1], ['×', 'Remove', 0]].forEach(([sign, text, d]) => {
+      const b = el('button', 'tool', sign); b.type = 'button'; b.setAttribute('aria-label', `${text}: ${song.name}`); b.title = text;
+      b.disabled = d < 0 && !i || d > 0 && i === tracks.length - 1;
+      b.onclick = () => {
+        if(d){ moveSong(i, i + d); const again = list.children[i + d].querySelectorAll('.tool')[d < 0 ? 0 : 1]; (again.disabled ? list.children[i + d].firstChild : again).focus(); }
+        else{ listen(false); tracks.splice(i, 1); if(draft.at > i || draft.at === tracks.length) draft.at = Math.max(0, draft.at - 1); drawList(); (list.children[Math.min(i, tracks.length - 1)]?.firstChild || $('sAdd')).focus(); }
+      };
+      li.append(b);
+    });
+    li.draggable = true;
+    li.ondragstart = e => { draft.drag = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', song.name); };
+    li.ondragover = e => { if(draft.drag != null && draft.drag !== i) li.classList.add('over'); };
+    li.ondragleave = () => li.classList.remove('over');
+    li.ondrop = () => { const from = draft.drag; draft.drag = null; if(from != null && from !== i) moveSong(from, i); };
+    li.ondragend = () => { if(draft) draft.drag = null; };
+    list.append(li);
+  });
+  const some = tracks.length > 0;
+  list.hidden = $('sPart').hidden = !some; $('sEmpty').hidden = some; $('sShuffleRow').hidden = tracks.length < 2;
+  $('sSum').textContent = some ? playlistText(tracks) : '';
+  if(some){ $('sFrom').max = Math.max(0, tracks[at].duration - 1); $('sFrom').value = tracks[at].start; drawWave(); }
+}
+function moveSong(from, to){
+  const t = draft.tracks, now = t[draft.at]; t.splice(to, 0, t.splice(from, 1)[0]); draft.at = t.indexOf(now); drawList();
+}
+function drawWave(){
+  const song = draft.tracks[draft.at], c = $('sWave'), x = c.getContext('2d'), {peaks, duration} = song, from = +$('sFrom').value / duration, top = Math.max(.01, ...peaks);
+  x.clearRect(0, 0, c.width, c.height);
+  peaks.forEach((p, i) => { const h = 8 + p / top * 130; x.fillStyle = i / peaks.length < from ? '#5F544A' : '#F0954D'; x.fillRect(i * 8 + 1, (c.height - h) / 2, 5, h); });
+  $('sTime').textContent = `Song ${draft.at + 1} starts at ${clock(+$('sFrom').value)}`; $('sFrom').setAttribute('aria-valuetext', clock(+$('sFrom').value));
+}
+function listen(on){
+  const a = $('music'); if(!on && !listening) return; listening = on; $('sListen').textContent = on ? 'Stop' : 'Listen'; clearInterval(fading);
+  if(!on) return a.pause();
+  a.src = draft.tracks[draft.at].url; a.dataset.now = ''; a.volume = prefs.volume / 100; a.currentTime = +$('sFrom').value; a.play().catch(() => listen(false));
+}
+$('sFrom').oninput = () => { draft.tracks[draft.at].start = +$('sFrom').value; drawWave(); if(listening) $('music').currentTime = +$('sFrom').value; };
+$('sListen').onclick = () => listen(!listening);
+$('sShuffle').onchange = e => { draft.shuffle = e.target.checked; };
+$('sCancel').onclick = () => $('soundBox').close();
+$('soundBox').addEventListener('close', () => { listen(false); draft = null; });
+$('soundBox').addEventListener('drop', e => { const f = [...e.dataTransfer.files]; if(f.length && draft && !$('sAdd').disabled) addMusic(draft.tape, f); });
+$('sSave').onclick = () => {
+  const {tape, tracks, shuffle} = draft; tape.tracks = tracks; tape.shuffle = shuffle; $('soundBox').close();
+  if(filter !== 'All' && filter !== tape.genre) filter = 'All';
+  if(selected !== tape) shot = 0; selected = tape; drawShelf(); drawHand(); $('say').textContent = `Playlist saved on ${tape.name}.`;
+};
+$('tAdd').onclick = () => { musicFor = selected; $('musicFile').click(); };
+$('sAdd').onclick = () => { musicFor = draft.tape; $('musicFile').click(); };
+let musicFor = null;
+$('musicFile').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if(f.length) addMusic(musicFor, f); };
+$('tStart').onclick = () => openMusic(selected);
+$('tRemove').onclick = () => {
+  const tape = selected, was = tape.tracks; tape.tracks = []; drawShelf(); drawHand(); $('tAdd').focus();
+  notify('Playlist removed.', () => { tape.tracks = was; drawShelf(); drawHand(); });
+};
+/* a dropped bundle may hold both: photos are recorded first, then the music is set up */
+let musicNext = null;
+function addFiles(tape, files){
+  const music = files.filter(isMusic), rest = files.filter(f => !isMusic(f));
+  if(!rest.length) return addMusic(tape, music);
+  musicNext = music.length ? {tape, music} : null; addPhotos(tape, rest).then(() => { if(!up) nextMusic(); });
+}
+function nextMusic(){ const m = musicNext; musicNext = null; if(m) addMusic(m.tape, m.music); }
+
+/* a small made-up tune, so that the demo has something to play */
+function demoTune(name, chords, pace){
+  const rate = 11025, secs = 24, len = rate * secs, buf = new DataView(new ArrayBuffer(44 + len * 2)), txt = (o, s) => [...s].forEach((ch, i) => buf.setUint8(o + i, ch.charCodeAt(0)));
+  txt(0, 'RIFF'); buf.setUint32(4, 36 + len * 2, true); txt(8, 'WAVEfmt '); buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+  buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); txt(36, 'data'); buf.setUint32(40, len * 2, true);
+  const out = new Float32Array(len), hz = m => 440 * 2 ** ((m - 69) / 12);
+  for(let k = 0; k < secs / pace; k++){
+    const chord = chords[Math.floor(k / 6) % 4], f = hz(chord[[0,2,1,3,2,1][k % 6]] + 12), low = hz(chord[0] - 12), at = Math.round(k * rate * pace);
+    for(let i = 0; i < rate * 1.6 && at + i < len; i++){ const s = i / rate, wow = 1 + Math.sin((at + i) / rate * 5) * .0006; out[at + i] += Math.sin(TAU * f * wow * s) * Math.exp(-s * 2.6) * .26 * Math.min(1, s * 90) + (k % 6 ? 0 : Math.sin(TAU * low * s) * Math.exp(-s * 1.4) * .3 * Math.min(1, s * 40)); }
+  }
+  for(let i = 0; i < len; i++) buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i] * Math.min(1, (len - i) / rate))) * 32000, true);
+  const peaks = Array.from({length:109}, (_, i) => { let m = 0; for(let q = Math.floor(i * len / 109); q < (i + 1) * len / 109; q += 4) m = Math.max(m, Math.abs(out[q])); return m; });
+  return {name, url:URL.createObjectURL(new Blob([buf], {type:'audio/wav'})), start:0, duration:secs, peaks};
+}
+{ const sea = tapes.find(x => x.name === 'Summer, sea'); if(sea) sea.tracks = [
+  demoTune('Slow waves (demo)', [[57,60,64,67],[53,57,60,64],[48,55,60,64],[55,59,62,67]], .5),
+  demoTune('Night drive (demo)', [[50,57,60,65],[46,53,58,62],[53,57,60,65],[48,55,58,64]], .3),
+  demoTune('Paper boats (demo)', [[48,55,59,64],[57,60,64,69],[53,57,60,65],[55,59,62,65]], .4)
+]; }
+
+/* ---- the big television ---- */
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let playing = false, held = false, playTimer, closing = false;
+function drawViewer(){
+  const n = selected.photos.length, img = $('vPhoto'), src = selected.photos[shot], tape = caption(shot);
+  img.src = $('viewer').classList.contains('clean') && originals.get(src) || src; img.alt = `${tape.name}, photo ${shot + 1} of ${n}`;
+  drawHold();
+  $('vCount').textContent = counter(shot, n); $('vDate').textContent = stamp(tape.date);
+  $('vPlay').textContent = playing ? 'Pause' : 'Play'; $('vName').textContent = tape.name;
+  $('vPrev').hidden = $('vNext').hidden = n < 2; $('vPlay').hidden = n < 2 && !(tvSound && songs(selected).length);
+  // scroll the strip only, never the page
+  const strip = $('vStrip'), b = strip.children[shot]; strip.scrollLeft = b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+  clearTimeout(playTimer); if(playing && !held) playTimer = setTimeout(() => step(1), 4000);
+}
+/* Pause stops the whole tape. Hold keeps one photo on the screen while the sound goes on,
+   so it is offered only when there is something to hear. */
+function drawHold(){
+  const can = playing && selected.photos.length > 1 && (held || !!tvSound && hasSound());
+  $('vMode').textContent = !playing ? 'PAUSE ❚❚' : held ? 'HOLD ❚❚' : 'PLAY ►';
+  $('vHold').hidden = !can; $('vHold').textContent = held ? 'Resume photos' : 'Hold photo'; $('vHold').setAttribute('aria-pressed', held);
+  $('vScreen').classList.toggle('holdable', can);
+}
+function hold(){ if($('vHold').hidden) return; held = !held; drawViewer(); }
+$('vHold').onclick = hold;
+$('vScreen').addEventListener('click', e => { if(!e.target.closest('button')) hold(); });      // the photo itself works too
+$('vPhoto').onload = () => $('tv').classList.toggle('tall', $('vPhoto').naturalHeight > $('vPhoto').naturalWidth);
+function show(i){
+  shot = i; drawPhoto();
+  const s = $('vStatic'); s.classList.remove('soft'); void s.offsetWidth; s.classList.add('soft');
+}
+function step(d){ const n = selected.photos.length; if(n > 1) show((shot + d + n) % n); }
+// the transform that puts the big screen exactly over the small one
+function overCard(){
+  const a = source().getBoundingClientRect(), b = $('vScreen').getBoundingClientRect(), t = $('tv').getBoundingClientRect(), k = a.width / b.width;
+  return `translate(${a.x - t.x - (b.x - t.x) * k}px, ${a.y - t.y - (b.y - t.y) * k}px) scale(${k})`;
+}
+function travel(back){
+  const o = {duration:calm.matches ? 0 : back ? 380 : 560, easing:'cubic-bezier(.3,.75,.2,1)', direction:back ? 'reverse' : 'normal', fill:'both'};
+  if(back) o.easing = 'cubic-bezier(.6,0,.7,.25)';
+  const fade = [{opacity:0}, {opacity:1}];
+  const all = [$('tv').animate([{transform:overCard()}, {transform:'none'}], o), $('dark').animate(fade, o), $('under').animate(fade, o)];
+  return Promise.all(all.map(a => a.finished)).then(() => all.forEach(a => a.cancel()), () => {});
+}
+async function openViewer(){
+  if(!selected || !selected.photos.length || $('viewer').open) return;
+  playing = held = false; closing = false;
+  const photo = $('vPhoto'); photo.src = selected.photos[shot]; try{ await photo.decode(); }catch{}
+  if($('viewer').open) return;
+  $('tv').classList.toggle('tall', photo.naturalHeight > photo.naturalWidth);
+  fillStrip($('vStrip'), selected, show); $('viewer').showModal(); drawPhoto(); if(tvSound){ dealSongs(); drawSound(); }
+  (selected.photos.length > 1 ? $('vNext') : $('vEject')).focus({preventScroll:true});
+  travel(false);
+}
+async function closeViewer(){
+  if(closing || !$('viewer').open) return;
+  closing = true; playing = false; clearTimeout(playTimer); if(tvSound) tvSound(false);
+  const done = travel(true); await done; $('viewer').close();
+}
+$('viewer').addEventListener('cancel', e => { e.preventDefault(); closeViewer(); });
+$('viewer').addEventListener('close', () => { playing = false; closing = false; clearTimeout(playTimer); source().focus({preventScroll:true}); });
+$('vPrev').onclick = () => step(-1); $('vNext').onclick = () => step(1); $('vEject').onclick = closeViewer;
+$('vPlay').onclick = () => { playing = !playing; held = false; drawViewer(); if(tvSound) tvSound(playing); };
+// the choice stays while you browse other tapes
+$('vClean').onclick = () => { $('vClean').textContent = $('viewer').classList.toggle('clean') ? 'VHS look' : 'Clean photo'; drawViewer(); };
+$('stage').onclick = e => { if(e.target === $('stage')) closeViewer(); };
+$('viewer').addEventListener('keydown', e => { const d = {ArrowLeft:-1, ArrowRight:1}[e.key]; if(d && e.target.tagName !== 'SELECT'){ e.preventDefault(); step(d); } });
+$('viewer').addEventListener('wheel', e => { if(!e.target.closest('.strip') && $('viewer').scrollHeight <= $('viewer').clientHeight) e.preventDefault(); }, {passive:false});
+let touchX = null;
+$('vScreen').addEventListener('touchstart', e => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
+$('vScreen').addEventListener('touchend', e => { if(touchX === null) return; const d = e.changedTouches[0].clientX - touchX; touchX = null; if(Math.abs(d) > 45) step(d < 0 ? 1 : -1); });
+
+/* ---- photos ---- */
+const MAX_MB = 25, LOOKS = ['Original','Home video','Worn tape'];
+/* the same damage as on the landing page: colour bleed, line jitter, noise, a lost tracking band */
+function applyLook(img, look, max){
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = Object.assign(document.createElement('canvas'), {width:w, height:h}), x2 = c.getContext('2d', {willReadFrequently:true});
+  x2.drawImage(img, 0, 0, w, h);
+  if(look === 'Original') return c;
+  const worn = look === 'Worn tape', s = Math.max(w, h) / 640, src = x2.getImageData(0, 0, w, h), dst = x2.createImageData(w, h), a = src.data, b = dst.data;
+  const bleed = Math.round((worn ? 5 : 2.2) * s), noise = worn ? 42 : 18, jitter = worn ? 2.6 : .5, lift = worn ? 20 : 9, fade = worn ? .3 : .14;
+  const cell = Math.max(1, Math.round(1.6 * s)), line = Math.max(1, Math.round(s)), band = h * .74;
+  let wobble = 0;
+  for(let y = 0; y < h; y++){
+    if(y % line === 0) wobble = (Math.random() - .5) * jitter;
+    const d = Math.abs(y - band) / (11 * s), lost = worn && d < 1 ? 1 - d : 0;
+    let shift = (Math.sin(y / s * .05) * jitter + wobble + lost * 24) * s;
+    if(worn && y > h - 6 * s) shift += 26 * s;
+    shift = Math.round(shift);
+    let n = 0, snowy = false; const dim = y % (line * 3) < line ? .9 : 1;
+    for(let x = 0; x < w; x++){
+      if(x % cell === 0){ n = (Math.random() - .5) * noise; snowy = Math.random() < lost * .3; }
+      const i = (y * w + x) * 4, at = q => (y * w + Math.min(w - 1, Math.max(0, q))) * 4;
+      if(snowy){ b[i] = b[i+1] = b[i+2] = 190 + n; }
+      else{
+        const r = a[at(x + shift - bleed)], gr = a[at(x + shift) + 1], bl = a[at(x + shift + bleed) + 2], l = r * .3 + gr * .59 + bl * .11;
+        b[i] = ((r + (l - r) * fade) * 1.04 + lift + n) * dim; b[i+1] = ((gr + (l - gr) * fade) + lift * .7 + n) * dim; b[i+2] = ((bl + (l - bl) * fade) * .94 + lift * .8 + n) * dim;
+      }
+      b[i+3] = 255;
+    }
+  }
+  x2.putImageData(dst, 0, 0); return c;
+}
+let up = null;                                     // what is being recorded now
+async function addPhotos(tape, files){
+  const items = [], failed = [];
+  let look = LOOKS[0]; try{ look = sessionStorage.getItem('vhs-look') || look; }catch{}
+  for(const f of files){
+    if(f.size > MAX_MB * 1048576){ failed.push(`${f.name}: larger than ${MAX_MB} MB`); continue; }
+    const url = URL.createObjectURL(f), img = new Image(); img.src = url;
+    try{ await img.decode(); items.push({img, url, look, seen:{}}); }catch{ URL.revokeObjectURL(url); failed.push(`${f.name}: not a JPG, PNG or WebP photo`); }
+  }
+  if(!tapes.includes(tape) || up) return;
+  if(!items.length){ selected = tape; drawShelf(); select(tape); complain($('problem'), failed); return; }
+  up = {tape, items, at:0, running:false, stop:false};
+  $('uTitle').textContent = `Record onto “${tape.name}”`; complain($('uBad'), failed);
+  $('uSetup').hidden = false; $('uRun').hidden = true; $('uAll').checked = true; $('uAllRow').hidden = items.length < 2;
+  $('uGo').textContent = `Record ${plural(items.length, 'photo')}`;
+  fillStrip($('uStrip'), {photos:items.map(x => x.url)}, i => { if(!up.running){ up.at = i; drawUpload(); } });
+  $('upload').showModal(); drawUpload();
+}
+function complain(box, failed){
+  box.hidden = !failed.length; if(!failed.length) return;
+  box.textContent = failed.length > 3 ? `Skipped ${failed.length} files. We take JPG, PNG and WebP photos up to ${MAX_MB} MB.` : `Skipped ${failed.join('; ')}.`;
+}
+function drawUpload(){
+  const item = up.items[up.at], pic = item.seen[item.look] || (item.seen[item.look] = applyLook(item.img, item.look, 800)), c = $('uPhoto');
+  c.width = pic.width; c.height = pic.height; c.getContext('2d').drawImage(pic, 0, 0);
+  c.setAttribute('aria-label', `Photo ${up.at + 1} with the look: ${item.look}`);
+  $('uCount').textContent = counter(up.at, up.items.length); $('uMode').textContent = up.running ? 'REC ●' : 'STANDBY';
+  document.querySelectorAll('#uLook input').forEach(i => { i.checked = i.value === item.look; });
+  $('uStrip').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === up.at));
+  const b = $('uStrip').children[up.at]; $('uStrip').scrollLeft = b.offsetLeft - $('uStrip').offsetLeft - ($('uStrip').clientWidth - b.offsetWidth) / 2;
+}
+$('uLook').onchange = e => { ($('uAll').checked ? up.items : [up.items[up.at]]).forEach(x => { x.look = e.target.value; }); drawUpload(); };
+$('uAll').onchange = () => { if($('uAll').checked) up.items.forEach(x => { x.look = up.items[up.at].look; }); };
+$('uCancel').onclick = () => $('upload').close();
+$('uStop').onclick = () => { up.stop = true; };
+$('upload').addEventListener('cancel', e => { if(up && up.running){ e.preventDefault(); up.stop = true; } });
+$('upload').addEventListener('close', () => { up = null; setTimeout(nextMusic); });
+$('uGo').onclick = async () => {
+  const {tape, items} = up, job = up, good = [];
+  job.running = true; $('uSetup').hidden = true; $('uRun').hidden = false; $('uStop').focus();
+  for(let i = 0; i < items.length && !job.stop; i++){
+    job.at = i; drawUpload(); $('uText').textContent = `Recording ${i + 1} of ${items.length}`; $('uBar').style.width = `${(i + .5) / items.length * 100}%`;
+    await new Promise(r => setTimeout(r, 550));    // stands in for the real upload
+    let url = items[i].url;
+    if(items[i].look !== 'Original'){
+      const blob = await new Promise(r => applyLook(items[i].img, items[i].look, 1800).toBlob(r, 'image/jpeg', .9));
+      url = URL.createObjectURL(blob); originals.set(url, items[i].url);
+    }
+    good.push(url); $('uBar').style.width = `${(i + 1) / items.length * 100}%`;
+  }
+  if($('upload').open) $('upload').close();
+  finishUpload(tape, good);
+};
+function finishUpload(tape, good){
+  if(!tapes.includes(tape)) return;
+  const first = tape.photos.length;
+  tape.photos.push(...good);
+  if(filter !== 'All' && tape.genre !== filter) filter = 'All';
+  selected = tape; drawShelf(); select(tape);
+  if(good.length){ shot = first; drawPhoto(); $('strip').children[first].scrollIntoView({block:'nearest', inline:'nearest'}); $('say').textContent = `${plural(good.length, 'photo')} added to ${tape.name}.`; }
+}
+function dropTarget(node, tapeOf){
+  node.addEventListener('dragover', e => { if(tapeOf()) node.classList.add('drop'); });
+  node.addEventListener('dragleave', e => { if(!node.contains(e.relatedTarget)) node.classList.remove('drop'); });
+  node.addEventListener('drop', e => { node.classList.remove('drop'); const tape = tapeOf(); if(tape && e.dataTransfer.files.length) addFiles(tape, [...e.dataTransfer.files]); });
+}
+// a photo dropped past a tape must not replace the page
+['dragover','drop'].forEach(type => addEventListener(type, e => e.preventDefault()));
+dropTarget($('hand'), () => selected);
+let addingTo = null;
+$('add').onclick = () => { if(!selected) return openForm(); addingTo = selected; $('files').click(); };
+$('files').onchange = e => { const files = [...e.target.files]; e.target.value = ''; if(files.length) addPhotos(addingTo, files); };
+
+/* ---- label editor ---- */
+const radios = (box, name, items) => items.forEach(([text, value]) => {
+  const l = el('label'), i = el('input'), s = el('span', '', name === 'color' ? '' : text); i.type = 'radio'; i.name = name; i.value = value;
+  if(name === 'color'){ i.setAttribute('aria-label', text); s.style.setProperty('--c', value); }
+  l.append(i, s); box.append(l);
+});
+radios($('fGenre'), 'genre', GENRES.map(x => [x, x])); radios($('fColor'), 'color', Object.entries(COLORS)); radios($('uLook'), 'look', LOOKS.map(x => [x, x]));
+const F = $('form').elements;
+function drawSample(){
+  $('sName').textContent = F.name.value.trim() || 'Name me'; $('sGenre').textContent = F.genre.value;
+  $('sYear').textContent = F.date.value ? year(F.date.value) : ''; $('sample').style.setProperty('--c', F.color.value);
+}
+function invalid(input, note, bad){ input.setAttribute('aria-invalid', bad); note.hidden = !bad; }
+function openForm(tape){
+  editing = tape || null;
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  F.name.value = tape ? tape.name : ''; F.date.value = tape ? tape.date : today;
+  F.genre.value = tape ? tape.genre : filter === 'All' ? 'Family' : filter;
+  F.color.value = tape ? tape.c : Object.values(COLORS)[tapes.length % 5];
+  $('formTitle').textContent = tape ? 'Edit the label' : 'Label a new tape'; $('save').textContent = tape ? 'Save label' : 'Put it on the shelf';
+  invalid(F.name, $('fNameBad'), false); invalid(F.date, $('fDateBad'), false);
+  drawSample(); $('dialog').showModal(); F.name.focus();
+}
+$('form').addEventListener('input', () => { drawSample(); if(F.name.value.trim()) invalid(F.name, $('fNameBad'), false); if(F.date.value) invalid(F.date, $('fDateBad'), false); });
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = F.name.value.trim(), date = F.date.value;
+  invalid(F.name, $('fNameBad'), !name); invalid(F.date, $('fDateBad'), !date);
+  if(!name || !date) return (name ? F.date : F.name).focus();
+  const tape = editing || {id:nextId++, photos:[]}, fresh = !editing;
+  if(fresh || tape.c !== F.color.value) tape.glow = F.color.value;
+  Object.assign(tape, {name, date, genre:F.genre.value, c:F.color.value});
+  if(fresh) tapes.push(tape);
+  tapes.sort((a, b) => b.date.localeCompare(a.date));      // newest first
+  if(filter !== 'All' && filter !== tape.genre) filter = 'All';
+  $('dialog').close();
+  if(fresh) select(tape); else drawHand();
+  drawShelf(fresh ? tape.id : 0); spineOf(tape).focus({preventScroll:true});
+  $('say').textContent = fresh ? `${name} is on the shelf.` : 'Label saved.';
+});
+// a click outside closes it; selecting text and letting go outside does not
+let pressedOutside = false;
+[$('dialog'), $('upload'), $('soundBox')].forEach(d => {
+  d.addEventListener('pointerdown', e => { pressedOutside = e.target === d; });
+  d.addEventListener('click', e => { if(pressedOutside && e.target === d && !(up && up.running)) d.close(); });
+});
+$('cancel').onclick = () => $('dialog').close();
+$('new').onclick = () => openForm(); $('edit').onclick = () => openForm(selected);
+
+/* ---- actions on one photo, in the television ---- */
+function refresh(){ drawShelf(); drawHand(); if($('viewer').open) fillStrip($('vStrip'), selected, show), drawPhoto(); }
+$('aCover').onclick = () => {
+  const p = selected.photos; p.unshift(p.splice(shot, 1)[0]); shot = 0; refresh(); $('say').textContent = 'New cover set.';
+};
+async function takeOut(target){
+  const from = selected, at = shot, src = from.photos[at];
+  if(from.photos.length === 1) await closeViewer();        // nothing left to watch
+  from.photos.splice(at, 1); if(target) target.photos.push(src);
+  shot = Math.max(0, Math.min(at, from.photos.length - 1)); refresh();
+  notify(target ? `Moved to “${target.name}”.` : 'Photo deleted.', () => {
+    if(target) target.photos.splice(target.photos.indexOf(src), 1);
+    from.photos.splice(at, 0, src);
+    if(!tapes.includes(from)) return;
+    selected = from; shot = at; if(filter !== 'All' && filter !== from.genre) filter = 'All'; refresh();
+  });
+}
+$('aDelete').onclick = () => takeOut();
+$('aMove').onfocus = $('aMove').onpointerdown = () => {
+  $('aMove').replaceChildren(new Option('Move to…', ''), ...tapes.filter(x => x !== selected).map(x => new Option(x.name, x.id)));
+};
+$('aMove').onchange = e => { const target = tapes.find(x => x.id === +e.target.value); e.target.value = ''; if(target) takeOut(target); };
+
+let undoLast = null;
+function notify(text, undo){
+  undoLast = undo; ($('viewer').open ? $('viewer') : document.body).append($('toast'));     // stay above the television
+  $('toastText').textContent = text; $('toast').hidden = false; $('say').textContent = `${text} Undo is available.`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 10000);
+}
+$('viewer').addEventListener('close', () => document.body.append($('toast')));
+$('undo').onclick = () => { clearTimeout(toastTimer); $('toast').hidden = true; undoLast(); };
+
+/* ---- delete a tape, with a way back ---- */
+$('remove').onclick = () => {
+  const i = shown().indexOf(selected), removed = selected;
+  tapes = tapes.filter(x => x !== removed);
+  if(!tapes.length) filter = 'All';
+  const rest = shown(); select(rest[Math.min(Math.max(i, 0), rest.length - 1)] || tapes[0] || null); drawShelf();
+  (spineOf(selected) || spineOf()).focus({preventScroll:true});
+  notify(`“${removed.name}” deleted.`, () => {
+  tapes.push(removed); tapes.sort((a, b) => b.date.localeCompare(a.date));
+  if(filter !== 'All' && filter !== removed.genre) filter = 'All';
+  select(removed); drawShelf(removed.id); spineOf(removed).focus({preventScroll:true}); $('say').textContent = `${removed.name} is back on the shelf.`;
+  });
+};
+
+['All', ...GENRES].forEach(x => { const b = el('button', '', x); b.type = 'button'; b.onclick = () => {
+  filter = x; const list = shown(); if(list.length && !list.includes(selected)) select(list[0]); drawShelf();
+}; $('filters').append(b); });
+addEventListener('hashchange', () => location.reload());
+
+const n = Object.assign(document.createElement('canvas'), {width:180, height:180}), nx = n.getContext('2d');
+const nd = nx.createImageData(180, 180);
+for(let i = 0; i < nd.data.length; i += 4){ nd.data[i] = nd.data[i+1] = nd.data[i+2] = Math.random() * 255; nd.data[i+3] = 255; }
+nx.putImageData(nd, 0, 0);
+document.documentElement.style.setProperty('--noise', `url(${n.toDataURL()})`);
+// a newcomer stays a newcomer when moving between the pages of this demo
+if(location.hash === '#new') document.querySelectorAll('.links a[href^="shelf"],.links a[href^="timeline"]').forEach(a => { a.hash = 'new'; });
+drawShelf(); drawHand();
+if(location.hash === '#loading'){                 // while the shelf is on its way from the server
+  document.body.classList.add('loading'); $('count').textContent = 'Rewinding…'; $('nosignal').textContent = 'LOADING'; $('osdMode').textContent = '';
+  $('spines').replaceChildren(...Array.from({length:9}, () => { const li = el('li'); li.append(el('span', 'spine ghost')); return li; }));
+}
+</script>
+</body>
+</html>

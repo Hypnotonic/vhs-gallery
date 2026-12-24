@@ -1,0 +1,417 @@
+.app .timeline {
+  h1 {
+    font-size: clamp(44px, 5vw, 68px);
+  }
+  & {
+    padding: 34px 0 40px;
+  }
+
+  /* ---------- the unrolled tape ---------- */
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 40px;
+  }
+  /* the same player as on the shelf, on the dark wall */
+  .tape-music {
+    width: 440px;
+    min-height: 84px;
+  }
+  .tape-music .player button {
+    color: var(--paper);
+  }
+  .tape-music .player button:hover {
+    background: rgba(237, 230, 214, 0.14);
+  }
+  .tape-music .player .main {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .tape-music .player .main:hover {
+    background: var(--yellow);
+  }
+  .tape-music .now-playing span {
+    color: var(--soft);
+  }
+  .switch-tape {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 4px 0;
+  }
+  .switch-tape:hover {
+    color: var(--yellow);
+  }
+  .reel-view {
+    position: relative;
+    margin-top: 22px;
+  }
+  .track {
+    --h: min(clamp(88px, calc((100dvh - 560px) / 2), 190px), 31vw);
+    display: flex;
+    align-items: flex-end;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline: calc(50vw - var(--h) * 1.36);
+  }
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+  .roll {
+    flex: none;
+  }
+  .roll h2 {
+    font-family: var(--hand);
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.3;
+    margin-bottom: 10px;
+    white-space: nowrap;
+  }
+  .frames {
+    display: grid;
+    grid-template-rows: repeat(2, var(--h));
+    grid-auto-flow: column;
+    gap: 10px;
+    list-style: none;
+  }
+  .frames li:nth-child(3n + 1) {
+    grid-row: span 2;
+  }
+  .frame {
+    position: relative;
+    display: block;
+    height: 100%;
+    aspect-ratio: 4/3;
+    border: 0;
+    border-radius: 3px;
+    background: #0b0909;
+    overflow: hidden;
+    filter: brightness(0.58) saturate(0.75);
+    transition: filter 0.3s;
+  }
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .frame:hover {
+    filter: brightness(0.85);
+  }
+  .frame.now {
+    filter: none;
+    outline: 3px solid var(--yellow);
+    outline-offset: -3px;
+  }
+  .frame:focus-visible {
+    outline: 4px solid var(--paper);
+    outline-offset: -4px;
+  }
+  /* the magnetic tape itself runs under everything without a break */
+  .mag {
+    height: 30px;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(#5a3a2a, #3a241a 45%, #2c1a12);
+    border-block: 1px solid #7a5540;
+    font: 21px/1 var(--osd);
+    color: #f0dfc6;
+    white-space: nowrap;
+  }
+  .mag span {
+    padding-left: 2px;
+  }
+  .gap {
+    flex: none;
+    width: 190px;
+  }
+  .gap p {
+    text-align: center;
+    font-size: 13px;
+    color: var(--soft);
+    padding-bottom: calc(var(--h) - 12px);
+  }
+  .head-block {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 54px;
+    height: 20px;
+    margin-left: -27px;
+    background: linear-gradient(#b8afa0, #6e675d);
+    border-radius: 3px 3px 6px 6px;
+    pointer-events: none;
+  }
+  .head-block::before {
+    content: "";
+    position: absolute;
+    left: 26px;
+    bottom: 20px;
+    width: 2px;
+    height: 32px;
+    background: var(--yellow);
+  }
+
+  /* ---------- transport ---------- */
+  .deck {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "l lcd r" "l slide r" "l keys r";
+    column-gap: 44px;
+    align-items: center;
+    margin-top: 34px;
+  }
+  .spool {
+    position: relative;
+    width: 150px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid #6a574a;
+    background: radial-gradient(
+      circle closest-side,
+      #4a2f22 0 calc(var(--fill) * 1% - 1px),
+      #7a5540 calc(var(--fill) * 1%),
+      rgba(20, 14, 11, 0.7) calc(var(--fill) * 1% + 1px)
+    );
+  }
+  .spool i {
+    position: absolute;
+    inset: 31%;
+    border-radius: 50%;
+    border: 4px solid #d8d0c0;
+    background: conic-gradient(
+      #d8d0c0 0 12%,
+      #2b2522 0 33%,
+      #d8d0c0 0 45%,
+      #2b2522 0 67%,
+      #d8d0c0 0 79%,
+      #2b2522 0
+    );
+    transform: rotate(var(--turn));
+  }
+  .spool.left {
+    grid-area: l;
+  }
+  .spool.right {
+    grid-area: r;
+  }
+  .lcd {
+    grid-area: lcd;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font: 34px/1 var(--osd);
+    color: var(--paper);
+  }
+  .lcd span:last-child {
+    color: var(--soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slide {
+    grid-area: slide;
+    padding-top: 8px;
+  }
+  .slide input {
+    display: block;
+    width: 100%;
+    height: 34px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .slide input::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--yellow),
+      var(--orange),
+      var(--red)
+    );
+  }
+  .slide input::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--yellow),
+      var(--orange),
+      var(--red)
+    );
+  }
+  .slide input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 26px;
+    margin-top: -10px;
+    border-radius: 3px;
+    background: var(--paper);
+    border: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  .slide input::-moz-range-thumb {
+    width: 16px;
+    height: 26px;
+    border-radius: 3px;
+    background: var(--paper);
+    border: 0;
+  }
+  .years {
+    position: relative;
+    height: 34px;
+    margin-inline: 8px;
+  }
+  .years button {
+    position: absolute;
+    transform: translateX(-50%);
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: var(--soft);
+    padding: 7px 4px;
+  }
+  .years button:hover {
+    color: var(--yellow);
+  }
+  .years button[aria-current] {
+    color: var(--paper);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .drive {
+    grid-area: keys;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .drive button {
+    border: 0;
+    border-radius: 3px;
+    background: #3a302b;
+    color: var(--paper);
+    font-size: 14px;
+    padding: 12px 18px;
+    box-shadow: 0 3px 0 #120d0b;
+  }
+  .drive button:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .drive .play {
+    min-width: 88px;
+  }
+
+  .nothing {
+    max-width: 560px;
+    padding: 90px 0;
+  }
+  .nothing h2 {
+    font-family: var(--hand);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1.2;
+  }
+  .nothing p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--soft);
+    margin: 14px 0 28px;
+  }
+  .nothing .btn {
+    text-decoration: none;
+  }
+  @media (max-height: 760px) and (min-width: 761px) {
+    /* low laptop screens: keep the transport in view */
+    & {
+      padding-top: 16px;
+    }
+    .title {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+    }
+    h1 {
+      font-size: 46px;
+    }
+    .tape-music {
+      min-height: 78px;
+      margin-block: -8px;
+    }
+    .reel-view {
+      margin-top: 10px;
+    }
+    .roll h2 {
+      margin-bottom: 4px;
+    }
+    .mag {
+      margin-top: 10px;
+    }
+    .deck {
+      margin-top: 22px;
+    }
+    .spool {
+      width: 120px;
+    }
+    .slide {
+      padding-top: 0;
+    }
+    .drive {
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .heading {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .tape-music {
+      width: 100%;
+    }
+    .deck {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "l lcd r" "slide slide slide" "keys keys keys";
+      column-gap: 16px;
+    }
+    .spool {
+      width: 84px;
+    }
+    .spool i {
+      border-width: 3px;
+    }
+    .lcd {
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 29px;
+      text-align: center;
+    }
+    .lcd span:last-child {
+      font-size: 22px;
+      max-width: 100%;
+    }
+    .slide {
+      padding-top: 16px;
+    }
+    .drive button {
+      flex: 1;
+      padding: 14px 6px;
+    }
+    .gap {
+      width: 130px;
+    }
+  }
+}

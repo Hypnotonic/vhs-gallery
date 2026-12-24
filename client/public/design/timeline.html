@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline — VHS Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* same tokens as g3.html and auth.html */
+  :root{
+    --paper:#EDE6D6; --ink:#1C1A17; --room:#1B1310;
+    --wood:#6B4128; --wood-dark:#3A2216;
+    --yellow:#F5C542; --orange:#F0954D; --red:#E4432B; --cyan:#2BAFAA;
+    --soft:#CDBFA9; --muted:#4A463E; --error:#A82613;
+    --glow:#F0954D; --row:304px;
+    --display:'Bebas Neue','Arial Narrow',sans-serif;
+    --mono:'Space Mono',Consolas,monospace;
+    --hand:'Permanent Marker','Segoe Print',cursive;
+    --osd:'VT323',Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  body{min-height:100vh; overflow-x:hidden; background:linear-gradient(#231815,#1B1310 70%,#130D0B); color:var(--paper); font-family:var(--mono);}
+  a{color:inherit;}
+  button,input{font:inherit; color:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:4px;}
+  .wrap{width:min(1160px, 100% - 48px); margin-inline:auto;}
+
+  .scan,.grain{position:fixed; pointer-events:none;}
+  .scan{inset:0; z-index:40; background:repeating-linear-gradient(to bottom, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
+  .grain{inset:-200px; z-index:41; opacity:.065; background-image:var(--noise); animation:grain .7s steps(1) infinite;}
+  @keyframes grain{
+    0%{transform:translate(0,0);} 20%{transform:translate(-70px,40px);} 40%{transform:translate(50px,-90px);}
+    60%{transform:translate(-120px,-30px);} 80%{transform:translate(90px,80px);}
+  }
+  .stripe{height:10px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+
+  nav{position:relative; z-index:1; display:grid; grid-template-columns:1fr auto 1fr; align-items:start;}
+  .links{display:flex; gap:26px; padding-top:14px;}
+  .links:last-child{justify-content:flex-end;}
+  .links a{padding:8px 0 6px; font-size:13px; text-decoration:none; color:var(--soft); border-bottom:2px solid transparent;}
+  .links a:hover{color:var(--yellow);}
+  .links a[aria-current]{color:var(--paper); border-color:var(--yellow);}
+  @media (max-width:600px){nav{gap:12px;} .links{gap:14px;} nav .nav-pill{padding-inline:13px; font-size:20px;}}
+  .nav-pill{
+    grid-column:2; background:var(--paper); color:var(--ink); text-decoration:none; white-space:nowrap;
+    font-family:var(--display); font-size:22px; letter-spacing:1px; padding:14px 28px 11px; border-radius:0 0 10px 10px;
+  }
+
+  main{position:relative; isolation:isolate; padding:44px 0 90px; overflow-x:clip;}
+  .glow{
+    position:absolute; z-index:-1; right:-14%; top:-10%; width:1100px; height:1000px; max-width:150vw;
+    background:var(--glow); opacity:.34; transition:background-color 1.2s ease;
+    -webkit-mask-image:radial-gradient(closest-side,#000,transparent); mask-image:radial-gradient(closest-side,#000,transparent);
+  }
+
+  .head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px 40px; flex-wrap:wrap;}
+  h1{
+    font-family:var(--display); font-weight:400; font-size:clamp(50px,6.4vw,84px); line-height:.94; overflow-wrap:anywhere;
+    text-shadow:.026em 0 0 rgba(228,67,43,.75), -.026em 0 0 rgba(43,175,170,.75);
+  }
+  .count{margin-top:12px; font-size:14px; color:var(--soft);}
+  .btn{
+    display:inline-block; border:0; border-radius:4px; background:#D2371F; color:#fff;
+    font-weight:700; font-size:15px; padding:16px 24px; transition:background .2s, color .2s;
+  }
+  .btn:hover{background:var(--yellow); color:var(--ink);}
+  h1{font-size:clamp(44px,5vw,68px);}
+  main{padding:34px 0 40px;}
+  .screen{position:relative; display:block; width:100%; border:0; padding:0; text-align:left; aspect-ratio:4/3; overflow:hidden; background:#0B0909; color:#F6F2E4;}
+  .screen:disabled{cursor:default;}
+  #screen:focus-visible{outline-color:var(--yellow); outline-offset:-5px;}
+  .grow{padding:3px 9px 4px; margin:-3px -6px -4px 0; background:var(--paper); color:var(--ink); text-shadow:none; transition:background .2s;}
+  #screen:hover .grow{background:var(--yellow);}
+  .screen img{display:block; width:100%; height:100%; object-fit:cover; filter:saturate(.88) contrast(1.05) sepia(.1);}
+  .screen::after{
+    content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5));
+  }
+  .osd{position:absolute; z-index:2; left:20px; right:20px; display:flex; justify-content:space-between; font:26px/1 var(--osd); text-shadow:0 0 3px #000, 1px 1px 2px #000;}
+  .osd.top{top:16px;} .osd.bottom{bottom:16px;}
+  .static{position:absolute; inset:0; z-index:1; opacity:0; background-image:var(--noise);}
+  .static.on{animation:static .38s steps(4);}
+  @keyframes static{0%{opacity:1; background-position:0 0;} 50%{opacity:.8; background-position:60px 90px;} 100%{opacity:0; background-position:130px 20px;}}
+  .nosignal{position:absolute; inset:0; display:grid; place-content:center; text-align:center; font:32px/1.1 var(--osd);}
+  .strip{
+    display:flex; gap:8px; overflow-x:auto; padding:16px 12px; list-style:none; scrollbar-width:thin; scrollbar-color:#8A8172 #1C1A17;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 5px / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg,transparent 0 5px,#EDE6D6 5px 12px,transparent 12px 17px) 0 calc(100% - 5px) / 100% 5px no-repeat, #1C1A17;
+  }
+  .strip button{display:block; width:76px; height:57px; border:2px solid transparent; background:#000; border-radius:3px; overflow:hidden;}
+  .strip img{display:block; width:100%; height:100%; object-fit:cover; opacity:.72;}
+  .strip button:hover img,.strip button[aria-pressed="true"] img{opacity:1;}
+  .strip button[aria-pressed="true"]{border-color:var(--yellow);}
+  .strip button:focus-visible{outline-color:var(--yellow); outline-offset:1px;}
+  /* ---------- the big television: the card screen grows into it ---------- */
+  .viewer .grain{opacity:.045;}      /* keep the photos clean */
+  .viewer{width:100%; height:100dvh; max-width:none; max-height:none; color:var(--paper); overflow:hidden auto; touch-action:pan-x;}
+  .viewer::backdrop{background:none;}
+  .dark{position:fixed; inset:0; background:radial-gradient(ellipse 75% 70% at 50% 42%, color-mix(in srgb, var(--glow) 30%, #120C0A), #0C0807);}
+  .stage{position:relative; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:18px 0;}
+  .tv{
+    --w:max(260px, min(100vw - 110px, (100dvh - 260px) * 4 / 3, 1240px));
+    flex:none; padding:18px 18px 0; border-radius:16px 16px 10px 10px; transform-origin:0 0;
+    background:repeating-linear-gradient(2deg, rgba(0,0,0,.13) 0 1px, transparent 1px 5px, rgba(255,220,170,.035) 5px 6px, transparent 6px 11px), linear-gradient(#7A4C30,#4A2C1B);
+    box-shadow:inset 0 2px 0 rgba(255,225,185,.2), 0 30px 60px rgba(0,0,0,.6);
+  }
+  .tv .screen{width:var(--w); border-radius:22px / 18px; box-shadow:0 0 0 10px #0E0C0B;}
+  .tv .screen img{object-fit:contain;}
+  .tv .osd{font-size:32px; left:30px; right:30px;} .tv .osd.top{top:24px;} .tv .osd.bottom{bottom:24px;}
+  .static.soft{animation:soft .26s steps(3);}
+  @keyframes soft{from{opacity:.45;} to{opacity:0; background-position:90px 60px;}}
+  /* clean photo: no scanlines, vignette, tint, grain or captions */
+  .tv .screen img{transition:filter .35s;} .tv .screen::after,.tv .osd span,.viewer .grain,.viewer .scan{transition:opacity .35s;}
+  .viewer.clean .screen img{filter:none;}
+  .viewer.clean .screen::after,.viewer.clean .osd span,.viewer.clean .grain,.viewer.clean .scan{opacity:0;}
+  .viewer.clean .static{display:none;}
+  .pills{display:flex; gap:10px; margin:-6px -10px -7px 0;}
+  .pills button{border:0; font:inherit; font-size:26px; padding:5px 12px 7px; margin:0;}
+  .pills button:hover,#vHold[aria-pressed="true"]{background:var(--yellow);}
+  .tv .screen.holdable{cursor:pointer;}
+  .tv .osd.bottom{align-items:flex-end;}
+  @media (max-width:600px){.pills{flex-direction:column; align-items:flex-end; gap:6px;}}
+  .keys{display:flex; align-items:center; gap:8px; width:var(--w); padding:26px 0 18px;}
+  .cap{flex:1; min-width:0; padding-right:12px;}
+  .keys #vSong{display:flex; gap:12px; max-width:100%; padding:1px 0; background:none; box-shadow:none; font-size:13px; color:#F0DFC6;}
+  .keys #vSong:hover:enabled{color:var(--yellow); background:none;} .keys #vSong:disabled{cursor:default;}
+  #vSongName{min-width:0; overflow:hidden; text-overflow:ellipsis;} #vSongNo{flex:none;}
+  .keys h2{flex:1; min-width:0; font-family:var(--hand); font-weight:400; font-size:22px; line-height:1.3; color:#F0DFC6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:12px;}
+  .keys button{border:0; border-radius:3px; background:#2B2522; color:var(--paper); font-size:14px; padding:11px 16px; box-shadow:0 3px 0 #120D0B; white-space:nowrap;}
+  .keys button:hover{background:var(--paper); color:var(--ink);}
+  .keys button:active{transform:translateY(2px); box-shadow:0 1px 0 #120D0B;}
+  .keys #vEject{background:#A5301C; margin-left:10px;} .keys #vEject:hover{background:var(--yellow);}
+  .under{flex:none; display:flex; align-items:center; gap:26px; max-width:calc(100% - 28px);}
+  .viewer .toast{bottom:auto; top:14px;}       /* the photo actions are at the bottom */
+  .under .strip{scrollbar-width:none; min-width:0; border-radius:3px;}
+  .acts{flex:none; display:grid; grid-template-columns:auto auto; column-gap:22px;}
+  .acts > *{border:0; background:none; color:var(--soft); font:inherit; font-size:13px; text-align:left; text-decoration:underline; text-underline-offset:3px; padding:9px 0; cursor:pointer;}
+  .acts > *:hover{color:var(--yellow);}
+  .acts > *:disabled{text-decoration:none; cursor:default; color:var(--soft);}
+  .acts select{width:120px;} .acts option{color:var(--ink); background:var(--paper);}
+  @media (max-width:600px){
+    .tv{--w:calc(100vw - 32px); padding:12px 12px 0;} .tv .screen{box-shadow:0 0 0 6px #0E0C0B; border-radius:14px;}
+    .tv.tall .screen{aspect-ratio:3/4; max-height:calc(100dvh - 476px);}
+    .tv .osd{font-size:25px; left:18px; right:18px;} .tv .osd.top{top:14px;} .tv .osd.bottom{bottom:14px;}
+    .keys{flex-wrap:wrap; padding-top:18px;} .keys h2,.cap{flex:0 0 100%; padding-right:0;} .keys #vSong{flex:none; padding:4px 0;} .keys button{flex:1; padding:13px 4px;} .keys #vEject{margin-left:0;}
+    .under{flex-direction:column; gap:8px;} .under .strip{max-width:100%;} .acts{column-gap:44px;}
+  }
+
+  /* ---------- soundtrack ---------- */
+  .sound{flex:none; width:150px; color:var(--soft); font-size:13px;}
+  .sound button{display:flex; justify-content:space-between; width:100%; border:0; background:none; font-size:13px; padding:4px 0; text-align:left;}
+  .sound button:hover:enabled{color:var(--yellow);} .sound button:disabled{cursor:default;}
+  .sound button b{font-weight:400;} .sound button[aria-pressed="true"] b{color:var(--yellow);}
+  .sound label{display:flex; align-items:center; gap:10px; padding:5px 0;}
+  .sound input,.pick input{flex:1; min-width:0; width:100%; height:20px; appearance:none; -webkit-appearance:none; background:transparent; cursor:pointer;}
+  .sound input::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .sound input::-moz-range-track{height:4px; border-radius:2px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .sound input::-webkit-slider-thumb{-webkit-appearance:none; width:10px; height:18px; margin-top:-7px; border-radius:2px; background:var(--paper);}
+  .sound input::-moz-range-thumb{width:10px; height:18px; border:0; border-radius:2px; background:var(--paper);}
+  .track-row{display:flex; align-items:baseline; gap:6px 18px; flex-wrap:wrap; margin-top:18px; padding-top:14px; border-top:2px dashed #A89A82; font-size:14px;}
+  .track-row span{flex:1 1 100%; overflow-wrap:anywhere;}
+  .track-row button{border:0; background:none; font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:6px 0;}
+  .track-row button:hover{color:var(--error);}
+  .spine .note{font:400 17px/1 var(--mono); padding-top:3px;}
+  .songs{list-style:none; max-height:236px; overflow-y:auto; border-top:1px solid #8E826E; scrollbar-width:thin; scrollbar-color:#6B6254 transparent;}
+  .songs li{display:flex; align-items:center; border-bottom:1px solid #8E826E; cursor:grab;}
+  .songs li.now{background:rgba(28,26,23,.1);} .songs li.over{box-shadow:inset 0 3px 0 var(--error);}
+  .song{flex:1; min-width:0; display:flex; align-items:baseline; gap:8px; border:0; background:none; text-align:left; padding:9px 4px 7px; font-family:var(--hand); font-size:17px;}
+  .song .num{flex:none; min-width:24px;} .song .title{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .song .len{flex:none; font:13px var(--mono);}
+  .tool{flex:none; width:32px; height:38px; border:0; background:none; font-size:17px;} .tool:hover:enabled{color:var(--error);} .tool:disabled{opacity:.3; cursor:default;}
+  .songs :focus-visible{outline-offset:-3px;}
+  .more{display:flex; justify-content:space-between; align-items:center; font-size:14px; margin:4px 0 14px;} .more button:disabled{text-decoration:none; cursor:progress;}
+  #sShuffleRow{margin-top:8px;}
+  .pick{position:relative; height:76px; background:var(--ink); border-radius:2px;}
+  .pick canvas{display:block; width:100%; height:100%;}
+  .pick input{position:absolute; inset:0; height:100%;}
+  .pick input::-webkit-slider-runnable-track{height:76px;} .pick input::-moz-range-track{height:76px;}
+  .pick input::-webkit-slider-thumb{-webkit-appearance:none; width:8px; height:76px; background:var(--yellow);}
+  .pick input::-moz-range-thumb{width:8px; height:76px; border:0; border-radius:0; background:var(--yellow);}
+  .insert .file{font-size:14px; line-height:1.5; margin-bottom:16px; overflow-wrap:anywhere;}
+  .from{display:flex; justify-content:space-between; align-items:center; font-size:14px; margin-top:10px;}
+  @media (max-width:600px){.sound{width:100%; display:grid; grid-template-columns:1fr 1fr; column-gap:28px;} .sound label{grid-column:1/-1;} .spine .note{padding:0 8px 0 0;}}
+  /* ---------- the unrolled tape ---------- */
+  .reel-view{position:relative; margin-top:22px;}
+  .track{
+    --h:min(clamp(88px, calc((100dvh - 560px) / 2), 190px), 31vw);
+    display:flex; align-items:flex-end; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding-inline:calc(50vw - var(--h) * 1.36);
+  }
+  .track::-webkit-scrollbar{display:none;}
+  .roll{flex:none;}
+  .roll h2{font-family:var(--hand); font-weight:400; font-size:24px; line-height:1.3; margin-bottom:10px; white-space:nowrap;}
+  .frames{display:grid; grid-template-rows:repeat(2,var(--h)); grid-auto-flow:column; gap:10px; list-style:none;}
+  .frames li:nth-child(3n+1){grid-row:span 2;}
+  .frame{
+    position:relative; display:block; height:100%; aspect-ratio:4/3; border:0; border-radius:3px; background:#0B0909; overflow:hidden;
+    filter:brightness(.58) saturate(.75); transition:filter .3s;
+  }
+  .frame img{display:block; width:100%; height:100%; object-fit:cover;}
+  .frame:hover{filter:brightness(.85);}
+  .frame.now{filter:none; outline:3px solid var(--yellow); outline-offset:-3px;}
+  .frame:focus-visible{outline:4px solid var(--paper); outline-offset:-4px;}
+  /* the magnetic tape itself runs under everything without a break */
+  .mag{height:30px; margin-top:18px; display:flex; align-items:center; background:linear-gradient(#5A3A2A,#3A241A 45%,#2C1A12); border-block:1px solid #7A5540; font:21px/1 var(--osd); color:#F0DFC6; white-space:nowrap;}
+  .mag span{padding-left:2px;}
+  .gap{flex:none; width:190px;}
+  .gap p{text-align:center; font-size:13px; color:var(--soft); padding-bottom:calc(var(--h) - 12px);}
+  .head-block{position:absolute; left:50%; bottom:-14px; width:54px; height:20px; margin-left:-27px; background:linear-gradient(#B8AFA0,#6E675D); border-radius:3px 3px 6px 6px; pointer-events:none;}
+  .head-block::before{content:""; position:absolute; left:26px; bottom:20px; width:2px; height:32px; background:var(--yellow);}
+
+  /* ---------- transport ---------- */
+  .deck{display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"l lcd r" "l slide r" "l keys r"; column-gap:44px; align-items:center; margin-top:34px;}
+  .spool{position:relative; width:150px; aspect-ratio:1; border-radius:50%; border:3px solid #6A574A; background:radial-gradient(circle closest-side, #4A2F22 0 calc(var(--fill) * 1% - 1px), #7A5540 calc(var(--fill) * 1%), rgba(20,14,11,.7) calc(var(--fill) * 1% + 1px));}
+  .spool i{position:absolute; inset:31%; border-radius:50%; border:4px solid #D8D0C0; background:conic-gradient(#D8D0C0 0 12%, #2B2522 0 33%, #D8D0C0 0 45%, #2B2522 0 67%, #D8D0C0 0 79%, #2B2522 0); transform:rotate(var(--turn));}
+  #spoolL{grid-area:l;} #spoolR{grid-area:r;}
+  .lcd{grid-area:lcd; display:flex; justify-content:space-between; gap:16px; font:34px/1 var(--osd); color:var(--paper);}
+  .lcd span:last-child{color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .slide{grid-area:slide; padding-top:8px;}
+  .slide input{display:block; width:100%; height:34px; appearance:none; -webkit-appearance:none; background:transparent; cursor:pointer;}
+  .slide input::-webkit-slider-runnable-track{height:6px; border-radius:3px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .slide input::-moz-range-track{height:6px; border-radius:3px; background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));}
+  .slide input::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:26px; margin-top:-10px; border-radius:3px; background:var(--paper); border:0; box-shadow:0 2px 4px rgba(0,0,0,.5);}
+  .slide input::-moz-range-thumb{width:16px; height:26px; border-radius:3px; background:var(--paper); border:0;}
+  .years{position:relative; height:34px; margin-inline:8px;}
+  .years button{position:absolute; transform:translateX(-50%); border:0; background:none; font-size:13px; color:var(--soft); padding:7px 4px;}
+  .years button:hover{color:var(--yellow);} .years button[aria-current]{color:var(--paper); text-decoration:underline; text-underline-offset:4px;}
+  .drive{grid-area:keys; display:flex; justify-content:center; gap:8px; margin-top:8px;}
+  .drive button{border:0; border-radius:3px; background:#3A302B; color:var(--paper); font-size:14px; padding:12px 18px; box-shadow:0 3px 0 #120D0B;}
+  .drive button:hover{background:var(--paper); color:var(--ink);}
+  .drive #play{min-width:88px;}
+
+  .nothing{max-width:560px; padding:90px 0;}
+  .nothing h2{font-family:var(--hand); font-weight:400; font-size:34px; line-height:1.2;}
+  .nothing p{font-size:15px; line-height:1.7; color:var(--soft); margin:14px 0 28px;}
+  .nothing .btn{text-decoration:none;}
+  @media (max-height:760px) and (min-width:761px){      /* low laptop screens: keep the transport in view */
+    main{padding-top:16px;} main > .wrap:not(.deck){display:flex; align-items:baseline; gap:24px;} h1{font-size:46px;}
+    .reel-view{margin-top:10px;} .roll h2{margin-bottom:4px;} .mag{margin-top:10px;} .deck{margin-top:22px;} .spool{width:120px;}
+    .slide{padding-top:0;} .drive{margin-top:0;}
+  }
+  @media (max-width:600px){.wrap{width:calc(100% - 36px);}}
+  @media (max-width:760px){
+    .deck{grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"l lcd r" "slide slide slide" "keys keys keys"; column-gap:16px;}
+    .spool{width:84px;} .spool i{border-width:3px;}
+    .lcd{flex-direction:column; align-items:center; gap:6px; font-size:29px; text-align:center;} .lcd span:last-child{font-size:22px; max-width:100%;}
+    .slide{padding-top:16px;}
+    .drive button{flex:1; padding:14px 6px;}
+    .gap{width:130px;}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="scan"></div><div class="grain"></div>
+<div class="stripe"></div>
+<nav class="wrap" aria-label="Main">
+  <div class="links"><a href="shelf.html">Shelf</a><a href="timeline.html" aria-current="page">Timeline</a></div>
+  <a class="nav-pill" href="shelf.html">VHS GALLERY</a>
+  <div class="links"><a href="settings.html">Account</a></div>
+</nav>
+<main>
+  <div class="glow"></div>
+  <div class="wrap"><h1>Timeline</h1><p class="count" id="count"></p></div>
+  <div class="wrap nothing" id="nothing" hidden>
+    <h2>Nothing to rewind yet.</h2>
+    <p>Once a tape has photos, they line up here from the oldest to the newest.</p>
+    <a class="btn" href="shelf.html#new">Go to the shelf</a>
+  </div>
+  <div id="full">
+    <div class="reel-view"><div class="track" id="track" tabindex="0" role="group" aria-label="All photos, oldest first"></div><div class="head-block"></div></div>
+    <div class="wrap deck">
+      <div class="spool" id="spoolL" aria-hidden="true"><i></i></div>
+      <div class="lcd"><span id="date"></span><span id="tapeName"></span></div>
+      <div class="slide"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the tape"><div class="years" id="years"></div></div>
+      <div class="drive"><button type="button" id="back">◄◄ Earlier</button><button type="button" id="play">Play</button><button type="button" id="next">Later ►►</button></div>
+      <div class="spool" id="spoolR" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</main>
+<dialog class="viewer" id="viewer" aria-labelledby="vName">
+  <div class="dark" id="dark"></div>
+  <div class="stage" id="stage">
+    <div class="tv" id="tv">
+      <div class="screen" id="vScreen">
+        <img id="vPhoto" alt="">
+        <div class="static" id="vStatic"></div>
+        <div class="osd top"><span id="vMode"></span><span id="vCount"></span></div>
+        <div class="osd bottom"><span id="vDate"></span><div class="pills"><button class="grow" type="button" id="vHold" hidden>Hold photo</button><button class="grow" type="button" id="vClean">Clean photo</button></div></div>
+      </div>
+      <div class="keys">
+        <div class="cap"><h2 id="vName"></h2><button type="button" id="vSong" hidden><span id="vSongName"></span><span id="vSongNo"></span></button></div>
+        <button type="button" id="vPrev" aria-label="Previous photo">◄◄ Back</button>
+        <button type="button" id="vPlay">Play</button>
+        <button type="button" id="vNext" aria-label="Next photo">Next ►►</button>
+        <button type="button" id="vEject" aria-label="Eject: back to the shelf">Eject</button>
+      </div>
+    </div>
+    <div class="under" id="under">
+      <ul class="strip" id="vStrip" aria-label="Photos"></ul>
+      <div class="acts" id="acts"><a id="aTape" href="shelf.html">Open this tape</a></div>
+    </div>
+  </div>
+  <div class="scan"></div><div class="grain"></div>
+</dialog>
+<script>
+/* Design demo: the same tapes as on the shelf. timeline.html#new is the empty state. */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const MONTHS = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
+const stamp = d => { const [y, m, day] = d.split('-'); return `${MONTHS[m - 1]} ${day} ${y}`; };
+const counter = (i, n) => `${String(i + 1).padStart(2, '0')}/${String(n).padStart(2, '0')}`;
+const year = d => d.split('-')[0];
+const GENRES = ['Family','Trip','Party','Home','Random'];
+const COLORS = {Orange:'#F0954D', Teal:'#2BAFAA', Red:'#E4432B', Yellow:'#F5C542', Blue:'#7F9CCB'};
+/* ---- demo photos, drawn in code ---- */
+const W = 320, H = 240, TAU = Math.PI * 2;
+const paint = Object.assign(document.createElement('canvas'), {width:640, height:480});
+const g = paint.getContext('2d');
+const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
+function sky(...stops){
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([p, c]) => gr.addColorStop(p, c));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function halo(x, y, r, rgb, a){
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function disc(x, y, r, c){ g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function hills(base, amp, k, seed, c){
+  g.fillStyle = c; g.beginPath(); g.moveTo(-10, H);
+  for(let x = -10; x <= W + 10; x += 5) g.lineTo(x, base - amp * (Math.sin(x * k + seed) + .5 * Math.sin(x * k * 2.3 + seed * 2)));
+  g.lineTo(W + 10, H); g.fill();
+}
+
+/* four home videos, all drawn in code */
+function sea(t){
+  sky([0,'#5B4A78'],[.3,'#D9725A'],[.56,'#F7C46C']);
+  halo(200, 118, 110, '255,225,150', .8); disc(200, 118, 25, '#FFF0BE');
+  g.fillStyle = '#3B4A66'; g.fillRect(0, 134, W, H);
+  for(let i = 0; i < 58; i++){
+    const y = 136 + i * 1.25, w = (6 + i * .7) * (.5 + .5 * Math.sin(t * 2 + i * 1.7));
+    g.fillStyle = `rgba(255,205,130,${.75 - i * .008})`;
+    g.fillRect(200 - w + Math.sin(t + i * 2.1) * (4 + i * .3), y, w * 2, 1.2);
+  }
+  hills(132, 5, .035, 1, 'rgba(70,52,84,.55)');
+  g.fillStyle = '#3B4A66'; g.fillRect(0, 140, 90, 8);
+  const edge = 208 + Math.sin(t * .8) * 6;
+  g.fillStyle = '#F3DDBD'; g.beginPath(); g.moveTo(0, edge - 5);
+  for(let x = 0; x <= W; x += 8) g.lineTo(x, edge - 4 + Math.sin(x * .04 + t) * 3);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = '#9C6B50'; g.beginPath(); g.moveTo(0, edge);
+  for(let x = 0; x <= W; x += 8) g.lineTo(x, edge + Math.sin(x * .04 + t) * 3);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  // two people looking at the water
+  [[150,1],[170,.72]].forEach(([x, s]) => {
+    disc(x, 218 - 47 * s, 5.5 * s, '#2A1D26'); g.fillStyle = '#2A1D26';
+    g.beginPath(); g.moveTo(x - 5*s, 218 - 40*s); g.lineTo(x + 5*s, 218 - 40*s); g.lineTo(x + 8*s, 218 - 16*s); g.lineTo(x - 8*s, 218 - 16*s); g.fill();
+    g.fillRect(x - 4*s, 218 - 17*s, 3*s, 17*s); g.fillRect(x + 1*s, 218 - 17*s, 3*s, 17*s);
+  });
+  g.strokeStyle = '#4A3348'; g.lineWidth = 1.5;
+  for(let i = 0; i < 4; i++){
+    const x = (t * 9 + i * 37) % 380 - 30, y = 50 + i * 9 + Math.sin(t + i) * 4, f = 3 + Math.sin(t * 6 + i) * 2;
+    g.beginPath(); g.moveTo(x - 7, y - f); g.lineTo(x, y); g.lineTo(x + 7, y - f); g.stroke();
+  }
+}
+function road(t){
+  const hz = 122 + Math.sin(t * 7) * .8;
+  sky([0,'#2C4A66'],[.32,'#7A8E95'],[.52,'#F2B277']);
+  halo(110, hz - 4, 90, '255,220,160', .7);
+  hills(hz - 6, 13, .021, t * .02 + 2, '#5D6478'); hills(hz + 1, 7, .035, t * .05, '#474B4F');
+  g.fillStyle = '#7C6A3E'; g.fillRect(0, hz, W, H);
+  for(let i = 0; i < 16; i++){
+    const z = ((i / 16 + t * .35) % 1), y = hz + z * z * 120;
+    g.fillStyle = 'rgba(58,46,24,.25)'; g.fillRect(0, y, W, 1 + z * 7);
+  }
+  g.fillStyle = '#3A3836'; g.beginPath(); g.moveTo(157, hz); g.lineTo(163, hz); g.lineTo(330, H); g.lineTo(-10, H); g.fill();
+  for(let i = 0; i < 8; i++){
+    const z = ((i / 8 + t * .35) % 1), y = hz + z * z * 120, w = .5 + z * z * 7;
+    g.fillStyle = '#EBCB7A'; g.fillRect(160 - w / 2, y, w, 1 + z * z * 17);
+  }
+  for(let i = 0; i < 5; i++){
+    const z = ((i / 5 + t * .35) % 1), k = z * z, x = 168 + k * 210, y = hz + k * 90, h = 4 + k * 190;
+    g.fillStyle = '#2B2422'; g.fillRect(x, y - h, 1 + k * 7, h); g.fillRect(x - k * 24, y - h * .9, 1 + k * 54, 1 + k * 4);
+  }
+  // dashboard
+  g.fillStyle = '#17110F'; g.beginPath(); g.moveTo(0, 214); g.quadraticCurveTo(160, 194, W, 214); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.strokeStyle = '#0B0807'; g.lineWidth = 8; g.beginPath(); g.arc(86, 252, 48, Math.PI, TAU); g.stroke();
+}
+function cake(t){
+  sky([0,'#2A1420'],[1,'#4A2018']);
+  for(let i = 0; i < 16; i++) disc(rnd(i) * W, 18 + rnd(i + 40) * 95, 6 + rnd(i + 9) * 11, ['rgba(245,197,66,.17)','rgba(228,67,43,.2)','rgba(43,175,170,.17)'][i % 3]);
+  const f = 1 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05;
+  halo(160, 100, 155 * f, '255,170,70', .7);
+  g.fillStyle = '#7A3A24'; g.fillRect(0, 200, W, 40);
+  const tier = (x, y, w, h, side, top) => {
+    g.fillStyle = side; g.fillRect(x - w, y, w * 2, h);
+    g.beginPath(); g.ellipse(x, y + h, w, 10, 0, 0, TAU); g.fill();
+    g.fillStyle = top; g.beginPath(); g.ellipse(x, y, w, 10, 0, 0, TAU); g.fill();
+  };
+  g.fillStyle = '#D9C7AC'; g.beginPath(); g.ellipse(160, 207, 98, 14, 0, 0, TAU); g.fill();
+  tier(160, 156, 74, 44, '#C96F5E', '#F6DDBB');
+  g.fillStyle = '#F6DDBB';
+  for(let i = 0; i < 9; i++){ const x = 94 + i * 16.5; g.beginPath(); g.ellipse(x, 163 + Math.sin(i / 8 * Math.PI) * 5, 9, 8 + rnd(i) * 7, 0, 0, TAU); g.fill(); }
+  for(let i = 0; i < 7; i++){
+    const x = 108 + i * 17.3, y = 154 + Math.sin(i / 6 * Math.PI) * 5, s = Math.sin(t * 9 + i * 2) * 1.5;
+    g.fillStyle = ['#2BAFAA','#F5C542','#E4432B'][i % 3]; g.fillRect(x - 2, y - 30, 4, 30);
+    halo(x, y - 38, 20, '255,210,110', .75);
+    g.fillStyle = '#FFF3C4'; g.beginPath(); g.moveTo(x - 3, y - 34); g.quadraticCurveTo(x - 3, y - 41, x + s, y - 47); g.quadraticCurveTo(x + 4, y - 40, x + 3, y - 34); g.fill();
+  }
+}
+function snow(t){
+  sky([0,'#121C38'],[.75,'#3F5680']);
+  disc(262, 48, 13, '#E8E6D4'); halo(262, 48, 50, '220,225,235', .35);
+  hills(166, 9, .02, 4, '#5F789E'); hills(190, 5, .024, 1, '#BFD0E2');
+  const fir = (x, y, s) => { g.fillStyle = '#1B3038'; for(let i = 0; i < 3; i++){ g.beginPath(); g.moveTo(x, y - s * (1 - i * .22)); g.lineTo(x + s * (.2 + i * .08), y - s * (.52 - i * .24)); g.lineTo(x - s * (.2 + i * .08), y - s * (.52 - i * .24)); g.fill(); } };
+  fir(38, 194, 84); fir(72, 198, 58); fir(290, 198, 92);
+  g.fillStyle = '#4A2E2A'; g.fillRect(122, 140, 100, 56);
+  g.fillStyle = '#6A3A30'; g.fillRect(196, 96, 12, 28);
+  g.fillStyle = '#DCE6F0'; g.beginPath(); g.moveTo(110, 144); g.lineTo(172, 100); g.lineTo(234, 144); g.fill();
+  halo(172, 172, 80, '255,190,90', .4);
+  g.fillStyle = '#FFD27A'; g.fillRect(134, 154, 20, 20); g.fillRect(190, 154, 20, 20);
+  g.fillStyle = '#2B1A18'; g.fillRect(163, 158, 18, 38); g.fillRect(143, 154, 2, 20); g.fillRect(199, 154, 2, 20);
+  for(let i = 0; i < 17; i++) disc(114 + i * 7.2, 146 + (i % 2) * 2, 1.7, Math.floor(t * 2 + i) % 3 ? ['#E4432B','#F5C542','#2BAFAA'][i % 3] : '#5a4a48');
+  for(let i = 0; i < 6; i++) disc(202 + Math.sin(t * .6 + i) * 4 + i * 2, 92 - ((t * 7 + i * 10) % 60), 4 + i * .8, 'rgba(210,220,235,.13)');
+  for(let i = 0; i < 100; i++){
+    const s = .6 + rnd(i) * 1.5;
+    disc((rnd(i + 7) * W + Math.sin(t * .8 + i) * 9 + W) % W, (rnd(i + 99) * H + t * 17 * s) % H, s, 'rgba(245,248,255,.85)');
+  }
+}
+function city(t){
+  sky([0,'#141632'],[.6,'#5A3560'],[1,'#C9664E']);
+  disc(70, 52, 12, '#F0E3C0');
+  for(let k = 0; k < 2; k++) for(let i = 0; i < 11; i++){
+    const x = i * 32 - 8 + k * 9, top = (k ? 120 : 78) + rnd(i + k * 31) * 62;
+    g.fillStyle = k ? '#15101F' : '#2C2140'; g.fillRect(x, top, 29, H);
+    for(let y = top + 7; y < 216; y += 10) for(let c = 0; c < 3; c++) if(rnd(x * 3 + y * 7 + c + Math.floor(t / 4)) > .5){ g.fillStyle = k ? '#FFCF7A' : '#B98A6A'; g.fillRect(x + 4 + c * 8, y, 5, 5); }
+  }
+  g.fillStyle = '#0C0910'; g.fillRect(0, 212, W, 30);
+  for(let i = 0; i < 9; i++){ const x = (i * 43 + t * 26) % 350 - 15; halo(x, 224, 14, i % 2 ? '255,90,60' : '255,230,170', .8); disc(x, 224, 2, '#FFF0D0'); }
+}
+function camp(t){
+  sky([0,'#0E1B30'],[.7,'#2C5060'],[1,'#3E6A66']);
+  for(let i = 0; i < 70; i++) disc(rnd(i) * W, rnd(i + 50) * 110, .5 + rnd(i + 8), `rgba(255,250,225,${.4 + rnd(i + 3) * .6})`);
+  hills(130, 16, .018, 3, '#1D3743'); g.fillStyle = '#3B6470'; g.fillRect(0, 142, W, 44);
+  for(let i = 0; i < 16; i++){ g.fillStyle = 'rgba(200,225,220,.25)'; g.fillRect(rnd(i) * W, 146 + i * 2.4, 14 + Math.sin(t + i) * 9, 1); }
+  hills(186, 4, .03, 1, '#17241F');
+  halo(214, 200, 110, '255,150,60', .55);
+  g.fillStyle = '#E08A3C'; g.beginPath(); g.moveTo(50, 208); g.lineTo(102, 136); g.lineTo(158, 208); g.fill();
+  g.fillStyle = '#A9552A'; g.beginPath(); g.moveTo(102, 136); g.lineTo(158, 208); g.lineTo(124, 208); g.fill();
+  g.fillStyle = '#FFD98A'; g.beginPath(); g.moveTo(98, 152); g.lineTo(82, 208); g.lineTo(112, 208); g.fill();
+  [['#E4432B',34,13],['#F0954D',25,9],['#FFE08A',15,5]].forEach(([c, h, w]) => { g.fillStyle = c; g.beginPath(); g.moveTo(214 - w, 208); g.quadraticCurveTo(214 - w, 208 - h * .6, 214 + Math.sin(t * 6) * 4, 208 - h); g.quadraticCurveTo(214 + w, 208 - h * .5, 214 + w, 208); g.fill(); });
+  g.fillStyle = '#3A2418'; g.fillRect(196, 206, 36, 5);
+}
+function fireworks(t){
+  sky([0,'#0B0B22'],[1,'#3A1F42']);
+  [[86,72,58,'#F5C542'],[212,58,66,'#E4432B'],[158,122,42,'#2BAFAA'],[272,124,36,'#F0954D']].forEach(([x, y, r, c], k) => {
+    const s = r * (.72 + .28 * Math.sin(t + k * 2)); halo(x, y, r * 1.3, '255,210,160', .24);
+    for(let i = 0; i < 22; i++){ const a = i / 22 * TAU; g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + Math.cos(a) * s * .3, y + Math.sin(a) * s * .3); g.quadraticCurveTo(x + Math.cos(a) * s * .8, y + Math.sin(a) * s * .8, x + Math.cos(a) * s, y + Math.sin(a) * s + 7); g.stroke(); disc(x + Math.cos(a) * s, y + Math.sin(a) * s + 7, 1.8, '#FFF3CF'); }
+  });
+  for(let i = 0; i < 13; i++){ const x = i * 27 - 2, h = 30 + rnd(i) * 16; disc(x, H - h, 9, '#0B0710'); g.fillStyle = '#0B0710'; g.fillRect(x - 13, H - h + 8, 26, 60); }
+}
+function cat(t){
+  sky([0,'#6E3F2C'],[1,'#43241A']);
+  g.fillStyle = '#EBD9B4'; g.fillRect(70, 18, 180, 160);
+  const gr = g.createLinearGradient(0, 26, 0, 170); gr.addColorStop(0, '#8FB9C4'); gr.addColorStop(1, '#F6D49A'); g.fillStyle = gr; g.fillRect(78, 26, 164, 144);
+  for(let i = 0; i < 7; i++) disc(92 + i * 23, 164 - rnd(i) * 16, 18, '#7E9A5C');
+  g.fillStyle = '#EBD9B4'; g.fillRect(156, 26, 7, 144); g.fillRect(56, 172, 208, 14);
+  g.fillStyle = '#C5553A'; [[38,1],[282,-1]].forEach(([x, d]) => { g.beginPath(); g.moveTo(x - d * 14, 8); g.lineTo(x + d * 58, 8); g.quadraticCurveTo(x + d * 48, 110, x + d * 16, 206); g.lineTo(x - d * 14, 206); g.fill(); });
+  g.fillStyle = '#2A1C1A'; g.beginPath(); g.ellipse(196, 146, 23, 29, 0, 0, TAU); g.fill(); disc(196, 108, 16, '#2A1C1A');
+  [-1, 1].forEach(d => { g.beginPath(); g.moveTo(196 + d * 15, 106); g.lineTo(196 + d * 13, 84); g.lineTo(196 + d * 3, 95); g.fill(); });
+  g.strokeStyle = '#2A1C1A'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(212, 170); g.quadraticCurveTo(246, 190 + Math.sin(t) * 6, 230, 212 + Math.sin(t) * 5); g.stroke();
+}
+/* four shots of one scene: the whole view, then closer framings */
+const SHOTS = [[0,1,0,0],[5,1.7,.6,.7],[11,1.5,.1,.35],[19,2.2,.55,.5]];
+const shoot = scene => SHOTS.map(([t, z, x, y]) => {
+  g.setTransform(2 * z, 0, 0, 2 * z, -640 * (z - 1) * x, -480 * (z - 1) * y);
+  scene(t); return paint.toDataURL('image/jpeg', .86);
+});
+
+let nextId = 1;
+const make = (name, genre, date, c, glow, scene) => ({id:nextId++, name, genre, date, c, glow, photos:scene ? shoot(scene) : []});
+const isNew = location.hash === '#new';
+let tapes = isNew || location.hash === '#loading' ? [] : [
+  make('new folder (3)',   'Random', '2003-05-11', '#7F9CCB', '#7F9CCB'),
+  make('City lights',      'Trip',   '2001-10-06', '#E4432B', '#A8567A', city),
+  make('Hello, 2000!',     'Party',  '1999-12-31', '#F5C542', '#B8568A', fireworks),
+  make('Camp at the lake', 'Trip',   '1999-07-18', '#2BAFAA', '#3F8F8C', camp),
+  make('First snow',       'Home',   '1998-12-24', '#7F9CCB', '#5C86C4', snow),
+  make('Birthday #7',      'Party',  '1997-03-21', '#E4432B', '#E4632B', cake),
+  make('Road trip',        'Trip',   '1996-09-02', '#2BAFAA', '#C99A5E', road),
+  make('Biscuit',          'Home',   '1995-04-09', '#F5C542', '#D9A05A', cat),
+  make('Summer, sea',      'Family', '1994-08-14', '#F0954D', '#F0954D', sea)
+];
+const rolls = tapes.filter(x => x.photos.length).sort((a, b) => a.date.localeCompare(b.date));
+const items = rolls.flatMap(tape => tape.photos.map(src => ({src, tape})));
+const track = $('track'), frames = [], tvSound = null;      // the timeline is silent: tapes change too often here
+let shot = 0;
+const selected = {photos:items.map(x => x.src)};
+/* what the television needs to know about this page */
+const originals = new Map(), caption = i => items[i].tape, source = () => frames[shot];
+function drawPhoto(){                              // called by the television when the photo changes
+  mark(shot);
+  [...$('vStrip').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === shot));
+  $('aTape').href = `shelf.html#tape=${items[shot].tape.id}`;
+  if($('viewer').open){ track.scrollLeft = centre(frames[shot]); drawViewer(); }
+}
+function fillStrip(strip, tape, go){
+  strip.replaceChildren(); strip.hidden = !tape || !tape.photos.length;
+  if(tape) tape.photos.forEach((src, i) => {
+    const li = el('li'), b = el('button'), img = el('img'); img.src = src; img.alt = '';
+    b.type = 'button'; b.setAttribute('aria-label', `Photo ${i + 1}`); b.append(img);
+    b.onclick = () => go(i); li.append(b); strip.append(li);
+  });
+}
+/* ---- the big television ---- */
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let playing = false, held = false, playTimer, closing = false;
+function drawViewer(){
+  const n = selected.photos.length, img = $('vPhoto'), src = selected.photos[shot], tape = caption(shot);
+  img.src = $('viewer').classList.contains('clean') && originals.get(src) || src; img.alt = `${tape.name}, photo ${shot + 1} of ${n}`;
+  drawHold();
+  $('vCount').textContent = counter(shot, n); $('vDate').textContent = stamp(tape.date);
+  $('vPlay').textContent = playing ? 'Pause' : 'Play'; $('vName').textContent = tape.name;
+  $('vPrev').hidden = $('vNext').hidden = n < 2; $('vPlay').hidden = n < 2 && !(tvSound && songs(selected).length);
+  // scroll the strip only, never the page
+  const strip = $('vStrip'), b = strip.children[shot]; strip.scrollLeft = b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+  clearTimeout(playTimer); if(playing && !held) playTimer = setTimeout(() => step(1), 4000);
+}
+/* Pause stops the whole tape. Hold keeps one photo on the screen while the sound goes on,
+   so it is offered only when there is something to hear. */
+function drawHold(){
+  const can = playing && selected.photos.length > 1 && (held || !!tvSound && hasSound());
+  $('vMode').textContent = !playing ? 'PAUSE ❚❚' : held ? 'HOLD ❚❚' : 'PLAY ►';
+  $('vHold').hidden = !can; $('vHold').textContent = held ? 'Resume photos' : 'Hold photo'; $('vHold').setAttribute('aria-pressed', held);
+  $('vScreen').classList.toggle('holdable', can);
+}
+function hold(){ if($('vHold').hidden) return; held = !held; drawViewer(); }
+$('vHold').onclick = hold;
+$('vScreen').addEventListener('click', e => { if(!e.target.closest('button')) hold(); });      // the photo itself works too
+$('vPhoto').onload = () => $('tv').classList.toggle('tall', $('vPhoto').naturalHeight > $('vPhoto').naturalWidth);
+function show(i){
+  shot = i; drawPhoto();
+  const s = $('vStatic'); s.classList.remove('soft'); void s.offsetWidth; s.classList.add('soft');
+}
+function step(d){ const n = selected.photos.length; if(n > 1) show((shot + d + n) % n); }
+// the transform that puts the big screen exactly over the small one
+function overCard(){
+  const a = source().getBoundingClientRect(), b = $('vScreen').getBoundingClientRect(), t = $('tv').getBoundingClientRect(), k = a.width / b.width;
+  return `translate(${a.x - t.x - (b.x - t.x) * k}px, ${a.y - t.y - (b.y - t.y) * k}px) scale(${k})`;
+}
+function travel(back){
+  const o = {duration:calm.matches ? 0 : back ? 380 : 560, easing:'cubic-bezier(.3,.75,.2,1)', direction:back ? 'reverse' : 'normal', fill:'both'};
+  if(back) o.easing = 'cubic-bezier(.6,0,.7,.25)';
+  const fade = [{opacity:0}, {opacity:1}];
+  const all = [$('tv').animate([{transform:overCard()}, {transform:'none'}], o), $('dark').animate(fade, o), $('under').animate(fade, o)];
+  return Promise.all(all.map(a => a.finished)).then(() => all.forEach(a => a.cancel()), () => {});
+}
+async function openViewer(){
+  if(!selected || !selected.photos.length || $('viewer').open) return;
+  playing = held = false; closing = false;
+  const photo = $('vPhoto'); photo.src = selected.photos[shot]; try{ await photo.decode(); }catch{}
+  if($('viewer').open) return;
+  $('tv').classList.toggle('tall', photo.naturalHeight > photo.naturalWidth);
+  fillStrip($('vStrip'), selected, show); $('viewer').showModal(); drawPhoto(); if(tvSound){ dealSongs(); drawSound(); }
+  (selected.photos.length > 1 ? $('vNext') : $('vEject')).focus({preventScroll:true});
+  travel(false);
+}
+async function closeViewer(){
+  if(closing || !$('viewer').open) return;
+  closing = true; playing = false; clearTimeout(playTimer); if(tvSound) tvSound(false);
+  const done = travel(true); await done; $('viewer').close();
+}
+$('viewer').addEventListener('cancel', e => { e.preventDefault(); closeViewer(); });
+$('viewer').addEventListener('close', () => { playing = false; closing = false; clearTimeout(playTimer); source().focus({preventScroll:true}); });
+$('vPrev').onclick = () => step(-1); $('vNext').onclick = () => step(1); $('vEject').onclick = closeViewer;
+$('vPlay').onclick = () => { playing = !playing; held = false; drawViewer(); if(tvSound) tvSound(playing); };
+// the choice stays while you browse other tapes
+$('vClean').onclick = () => { $('vClean').textContent = $('viewer').classList.toggle('clean') ? 'VHS look' : 'Clean photo'; drawViewer(); };
+$('stage').onclick = e => { if(e.target === $('stage')) closeViewer(); };
+$('viewer').addEventListener('keydown', e => { const d = {ArrowLeft:-1, ArrowRight:1}[e.key]; if(d && e.target.tagName !== 'SELECT'){ e.preventDefault(); step(d); } });
+$('viewer').addEventListener('wheel', e => { if(!e.target.closest('.strip') && $('viewer').scrollHeight <= $('viewer').clientHeight) e.preventDefault(); }, {passive:false});
+let touchX = null;
+$('vScreen').addEventListener('touchstart', e => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
+$('vScreen').addEventListener('touchend', e => { if(touchX === null) return; const d = e.changedTouches[0].clientX - touchX; touchX = null; if(Math.abs(d) > 45) step(d < 0 ? 1 : -1); });
+const centre = node => { const a = node.getBoundingClientRect(), t = track.getBoundingClientRect(); return track.scrollLeft + a.left - t.left + a.width / 2 - track.clientWidth / 2; };
+const go = (x, jump) => track.scrollTo({left:x, behavior:jump || calm.matches ? 'auto' : 'smooth'});
+const apart = (a, b) => {
+  const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number), m = (y2 - y1) * 12 + m2 - m1;
+  return m < 1 ? 'the same month' : m < 24 ? `${plural(m, 'month')} later` : `${Math.round(m / 12)} years later`;
+};
+rolls.forEach((tape, r) => {
+  if(r){ const gap = el('div', 'gap'); gap.append(el('p', '', apart(rolls[r - 1].date, tape.date)), el('div', 'mag')); track.append(gap); }
+  const roll = el('section', 'roll'), list = el('ul', 'frames'), mag = el('div', 'mag');
+  roll.append(el('h2', '', tape.name), list, mag); mag.append(el('span', '', stamp(tape.date)));
+  tape.photos.forEach((src, k) => {
+    const li = el('li'), b = el('button', 'frame'), img = el('img'), i = frames.length;
+    img.src = src; img.alt = ''; b.type = 'button'; b.append(img); b.setAttribute('aria-label', `${tape.name}, ${stamp(tape.date)}, photo ${k + 1} of ${tape.photos.length}`);
+    b.onclick = async () => { stop(); opening = true; mark(i); await openViewer(); opening = false; };
+    b.onfocus = () => { if(b.matches(':focus-visible') && !$('viewer').open) go(centre(b)); };
+    li.append(b); list.append(li); frames.push(b);
+  });
+  track.append(roll); tape.node = roll;
+});
+
+function mark(i){
+  frames[shot].classList.remove('now'); shot = i; frames[i].classList.add('now');
+  const tape = items[i].tape;
+  $('date').textContent = stamp(tape.date); $('tapeName').textContent = tape.name;
+  document.documentElement.style.setProperty('--glow', tape.glow);
+  $('years').querySelectorAll('button').forEach(b => b.textContent === year(tape.date) ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+}
+const end = () => Math.max(1, track.scrollWidth - track.clientWidth);
+let dragging = false, opening = false;      // while a photo opens, the last of the scrolling must not pick another one
+function follow(){
+  const p = Math.min(1, Math.max(0, track.scrollLeft / end()));
+  if(!dragging) $('seek').value = p * 1000;
+  // area of tape on a reel is what moves, so the radius goes with the square root
+  const fill = q => 38 + 58 * Math.sqrt(q);
+  $('spoolL').style.setProperty('--fill', fill(1 - p)); $('spoolR').style.setProperty('--fill', fill(p));
+  $('spoolL').style.setProperty('--turn', `${track.scrollLeft * -.35}deg`); $('spoolR').style.setProperty('--turn', `${track.scrollLeft * -.35}deg`);
+  if(opening || $('viewer').open) return;
+  const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+  let best = 0, far = Infinity;
+  frames.forEach((f, i) => { const a = f.getBoundingClientRect(), d = Math.max(a.left - mid, mid - a.right, 0); if(d < far){ far = d; best = i; } });
+  if(best !== shot) mark(best);
+  $('seek').setAttribute('aria-valuetext', `${$('date').textContent}, ${$('tapeName').textContent}`);
+}
+function drawYears(){
+  $('years').replaceChildren(); let lastX = -99;
+  [...new Set(rolls.map(x => year(x.date)))].forEach(y => {
+    const tape = rolls.find(x => year(x.date) === y), first = tape.node.querySelector('.frame'), p = Math.min(1, Math.max(0, centre(first) / end())), x = p * $('years').clientWidth;
+    if(x - lastX < 42) return; lastX = x;
+    const b = el('button', '', y); b.type = 'button'; b.style.left = `${p * 100}%`; b.onclick = () => { stop(); go(centre(first)); }; $('years').append(b);
+  });
+  mark(shot);
+}
+
+let rolling = false, before = 0, spot = 0;
+function stop(){ rolling = false; $('play').textContent = 'Play'; }
+function roll(now){
+  if(!rolling) return;
+  spot += Math.min(60, now - before) * .11; before = now; track.scrollLeft = spot;
+  if(spot >= end()) return stop();
+  requestAnimationFrame(roll);
+}
+$('play').onclick = () => {
+  if(rolling) return stop();
+  rolling = true; $('play').textContent = 'Pause'; spot = track.scrollLeft >= end() - 2 ? 0 : track.scrollLeft; before = performance.now(); requestAnimationFrame(roll);
+};
+const jump = d => { stop(); const i = rolls.indexOf(items[shot].tape), t = rolls[Math.min(rolls.length - 1, Math.max(0, i + d))]; go(centre(t.node.querySelector('.frame'))); };
+$('back').onclick = () => jump(-1); $('next').onclick = () => jump(1);
+$('seek').oninput = () => { stop(); dragging = true; go($('seek').value / 1000 * end(), true); };
+$('seek').onchange = () => { dragging = false; };
+track.addEventListener('scroll', follow, {passive:true});
+track.addEventListener('pointerdown', stop);
+// an ordinary mouse wheel winds the tape; at either end the page scrolls as usual
+track.addEventListener('wheel', e => {
+  stop(); if(Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  const to = track.scrollLeft + e.deltaY * (e.deltaMode ? 30 : 1);
+  if((e.deltaY < 0 && track.scrollLeft <= 0) || (e.deltaY > 0 && track.scrollLeft >= end() - 1)) return;
+  e.preventDefault(); track.scrollLeft = to;
+}, {passive:false});
+track.addEventListener('keydown', e => { const d = {ArrowLeft:-1, ArrowRight:1}[e.key]; if(d && e.target === track){ e.preventDefault(); stop(); const i = Math.min(frames.length - 1, Math.max(0, shot + d)); go(centre(frames[i])); } });
+
+const n = Object.assign(document.createElement('canvas'), {width:180, height:180}), nx = n.getContext('2d');
+const nd = nx.createImageData(180, 180);
+for(let i = 0; i < nd.data.length; i += 4){ nd.data[i] = nd.data[i+1] = nd.data[i+2] = Math.random() * 255; nd.data[i+3] = 255; }
+nx.putImageData(nd, 0, 0);
+document.documentElement.style.setProperty('--noise', `url(${n.toDataURL()})`);
+// a newcomer stays a newcomer when moving between the pages of this demo
+if(location.hash === '#new') document.querySelectorAll('.links a[href^="shelf"],.links a[href^="timeline"]').forEach(a => { a.hash = 'new'; });
+$('full').hidden = !items.length; $('nothing').hidden = !!items.length;
+$('count').textContent = items.length ? `${plural(items.length, 'photo')}, ${year(rolls[0].date)} to ${year(rolls.at(-1).date)}` : 'No photos yet';
+if(items.length){ drawYears(); follow(); addEventListener('resize', () => { drawYears(); follow(); }); document.fonts.ready.then(() => { drawYears(); follow(); }); }
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
