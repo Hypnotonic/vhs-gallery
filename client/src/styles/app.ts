@@ -7,4 +7,5 @@ import "./playlist.css";
 import "./narrow.css";
 import "./timeline.css";
 import "./account.css";
+import "./admin.css";
 import "./no-signal.css";

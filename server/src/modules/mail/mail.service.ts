@@ -8,13 +8,17 @@ export class MailService {
 
   constructor(private readonly config: ConfigService) {}
 
+  /** Whether there is a mail server to send emails with. */
+  get ready(): boolean {
+    return !!this.config.get<string>('SMTP_URL');
+  }
+
   async sendPasswordLink(email: string, token: string): Promise<void> {
     const client =
       this.config.get<string>('CLIENT_URL') ?? 'http://localhost:3000';
     const link = `${client}/reset?token=${token}`;
-    const smtp = this.config.get<string>('SMTP_URL');
 
-    if (!smtp) {
+    if (!this.ready) {
       if (process.env.NODE_ENV === 'production') {
         this.logger.error('SMTP_URL is not set, the email was not sent');
       } else {
@@ -22,15 +26,24 @@ export class MailService {
       }
       return;
     }
-    await createTransport(smtp).sendMail({
-      from: this.config.get<string>('MAIL_FROM') ?? 'VHS Gallery',
-      to: email,
-      subject: 'A new password for your shelf',
-      text: [
+    await this.send(
+      email,
+      'A new password for your shelf',
+      [
         'Somebody asked for a new password for your VHS Gallery shelf.',
         `Choose it here, the link works for one hour:\n${link}`,
         'If it was not you, just ignore this email.',
       ].join('\n\n'),
+    );
+  }
+
+  /** Plain text only, so nothing in it can turn into markup. */
+  async send(to: string, subject: string, text: string): Promise<void> {
+    await createTransport(this.config.getOrThrow<string>('SMTP_URL')).sendMail({
+      from: this.config.get<string>('MAIL_FROM') ?? 'VHS Gallery',
+      to,
+      subject,
+      text,
     });
   }
 }

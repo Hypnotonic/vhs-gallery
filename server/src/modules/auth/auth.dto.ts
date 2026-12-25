@@ -5,6 +5,9 @@ import { Email, NewPassword, Text } from '../../common/fields';
 export class SessionDto {
   @ApiProperty()
   loggedIn!: boolean;
+
+  @ApiProperty()
+  isAdmin!: boolean;
 }
 
 export class LoginDto {

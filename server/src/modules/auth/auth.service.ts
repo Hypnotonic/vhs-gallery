@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -67,6 +68,10 @@ export class AuthService {
       );
     }
     this.logins.clear(email);
+    // Only after the right password, so strangers do not learn about it
+    if (user.blockedAt) {
+      throw new ForbiddenException('This account is blocked.');
+    }
     return this.open(user.id);
   }
 
@@ -103,7 +108,8 @@ export class AuthService {
       where: { tokenHash: hashToken(token) },
       include: { user: true },
     });
-    return session && session.expiresAt >= new Date() ? session : null;
+    if (!session || session.user.blockedAt) return null;
+    return session.expiresAt >= new Date() ? session : null;
   }
 
   /** The link works once; every open session ends with the old password. */

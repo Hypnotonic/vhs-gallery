@@ -125,11 +125,17 @@ describe('Accounts', () => {
       .guest()
       .get('/auth/session')
       .expect(200)
-      .expect({ loggedIn: false });
+      .expect({ loggedIn: false, isAdmin: false });
     const kate = await h.member('Kate');
-    await kate.get('/auth/session').expect(200).expect({ loggedIn: true });
+    await kate
+      .get('/auth/session')
+      .expect(200)
+      .expect({ loggedIn: true, isAdmin: false });
     await kate.post('/auth/logout').expect(204);
-    await kate.get('/auth/session').expect(200).expect({ loggedIn: false });
+    await kate
+      .get('/auth/session')
+      .expect(200)
+      .expect({ loggedIn: false, isAdmin: false });
   });
 
   it('asks everybody else to log in', async () => {

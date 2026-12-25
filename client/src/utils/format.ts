@@ -52,3 +52,10 @@ export function skipped(failed: string[], rule: string) {
     ? `Skipped ${failed.length} files. ${rule}`
     : `Skipped ${failed.map((text) => text.replace(/\.$/, "")).join("; ")}.`;
 }
+
+export const GB = 1024 ** 3;
+/** 1.25 GB → "1.3 GB", 5 MB → "5 MB" */
+export const size = (bytes: number) =>
+  bytes >= GB / 10 || bytes === 0
+    ? `${Number((bytes / GB).toFixed(1))} GB`
+    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;

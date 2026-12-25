@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ApiError, explain, isLoggedOut } from "@/api/fetcher";
 import {
   accountChangePassword,
@@ -12,10 +12,13 @@ import {
   useAccountFind,
 } from "@/api/generated/endpoints";
 import type { AccountDto, Look } from "@/api/generated/model";
-import { Dialog } from "@/components/ui/dialog";
+import { EraseDialog } from "@/components/sections/erase-dialog";
 import { Choice, Field } from "@/components/ui/field";
 import { useOnHide } from "@/hooks/use-on-hide";
+import { useStatus } from "@/hooks/use-status";
 import { notify } from "@/stores/toast";
+import { size } from "@/utils/format";
+import { focusWrong } from "@/utils/forms";
 import { LOOKS } from "@/utils/tapes";
 import { emailProblem, passwordProblem } from "@/utils/validation";
 
@@ -58,7 +61,18 @@ export default function Account() {
           </div>
         )}
       </div>
-      {erasing && <EraseDialog onClose={() => setErasing(false)} />}
+      {erasing && (
+        <EraseDialog
+          title="Erase every tape?"
+          text="This deletes your account, all tapes and all photos. It can’t be undone."
+          keep="Keep my tapes"
+          onErase={async () => {
+            await accountRemove();
+            location.replace("/");
+          }}
+          onClose={() => setErasing(false)}
+        />
+      )}
     </main>
   );
 }
@@ -78,32 +92,6 @@ function useSave() {
   return async (change: Parameters<typeof accountUpdate>[0]) =>
     client.setQueryData(getAccountFindQueryKey(), await accountUpdate(change));
 }
-
-/** "Saved." for a few seconds, or what went wrong. */
-function useStatus() {
-  const [status, setStatus] = useState({ text: "", bad: false });
-  useEffect(() => {
-    if (!status.text || status.bad) return;
-    const timer = setTimeout(() => setStatus({ text: "", bad: false }), 4000);
-    return () => clearTimeout(timer);
-  }, [status]);
-  return {
-    node: (
-      <span className={status.bad ? "bad" : "saved"} role="status">
-        {status.text}
-      </span>
-    ),
-    clear: () => setStatus({ text: "", bad: false }),
-    done: (text: string) => setStatus({ text, bad: false }),
-    fail: (error: unknown) => setStatus({ text: explain(error), bad: true }),
-  };
-}
-
-/** Puts the cursor on the first line with a mistake. */
-const focusWrong = (form: HTMLFormElement) =>
-  requestAnimationFrame(() =>
-    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-  );
 
 function LabelForm({ account }: { account: AccountDto }) {
   const save = useSave();
@@ -270,13 +258,6 @@ function LookForm({ account }: { account: AccountDto }) {
   );
 }
 
-const GB = 1024 ** 3;
-/** 1.25 GB → "1.3 GB", 5 MB → "5 MB" */
-const size = (bytes: number) =>
-  bytes >= GB / 10 || bytes === 0
-    ? `${Number((bytes / GB).toFixed(1))} GB`
-    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
-
 /** The free space as a cassette: photos fill the right reel. */
 function Space({ account }: { account: AccountDto }) {
   const { used, limit, name } = account;
@@ -317,63 +298,5 @@ function Space({ account }: { account: AccountDto }) {
       </div>
       <div className="plank" />
     </>
-  );
-}
-
-function EraseDialog({ onClose }: { onClose: () => void }) {
-  const [word, setWord] = useState("");
-  const [problem, setProblem] = useState("");
-  const [erasing, setErasing] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-
-  useEffect(() => form.current?.querySelector("input")?.focus(), []);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (word.trim().toUpperCase() !== "ERASE") {
-      setProblem("Type the word ERASE.");
-      focusWrong(event.currentTarget);
-      return;
-    }
-    setErasing(true);
-    try {
-      await accountRemove();
-      location.replace("/");
-    } catch (error) {
-      setProblem(explain(error));
-      setErasing(false);
-    }
-  }
-
-  return (
-    <Dialog className="erase" labelledBy="erase-title" onClose={onClose}>
-      <form noValidate ref={form} onSubmit={submit}>
-        <h2 id="erase-title">Erase every tape?</h2>
-        <p>
-          This deletes your account, all tapes and all photos. It can’t be
-          undone.
-        </p>
-        <Field
-          label="Type ERASE to confirm"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          value={word}
-          error={problem}
-          onChange={(event) => {
-            setWord(event.target.value);
-            setProblem("");
-          }}
-        />
-        <div className="actions">
-          <button className="btn" disabled={erasing}>
-            Delete account
-          </button>
-          <button className="cancel" type="button" onClick={onClose}>
-            Keep my tapes
-          </button>
-        </div>
-      </form>
-    </Dialog>
   );
 }

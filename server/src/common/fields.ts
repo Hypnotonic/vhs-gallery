@@ -22,6 +22,16 @@ export const Text = (max: number, example: string) =>
     MaxLength(max),
   );
 
+/** Text of several lines, trimmed and never empty. */
+export const LongText = (max: number) =>
+  applyDecorators(
+    ApiProperty({ maxLength: max }),
+    Transform(trim),
+    IsString(),
+    IsNotEmpty(),
+    MaxLength(max),
+  );
+
 export const Email = () =>
   applyDecorators(
     ApiProperty({ example: 'anna@example.com' }),

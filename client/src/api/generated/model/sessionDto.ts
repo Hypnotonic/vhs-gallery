@@ -7,4 +7,5 @@
 
 export interface SessionDto {
   loggedIn: boolean;
+  isAdmin: boolean;
 }

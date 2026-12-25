@@ -3,7 +3,12 @@ import { loginPath, pathAfterLogin, withParams } from "./routes";
 
 describe("the way through the login page", () => {
   it("leads back to where the person was going", () => {
-    for (const path of ["/timeline", "/account", "/shelf?tape=a&photo=b"]) {
+    for (const path of [
+      "/timeline",
+      "/account",
+      "/admin",
+      "/shelf?tape=a&photo=b",
+    ]) {
       const { search } = new URL(loginPath(path), "http://localhost");
       expect(pathAfterLogin(search)).toBe(path);
     }

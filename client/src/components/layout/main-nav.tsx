@@ -3,11 +3,13 @@
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuthSession } from "@/api/generated/endpoints";
 import { currentSong, pauseMusic, playMusic, usePlayer } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
 
 export function MainNav() {
   const pathname = usePathname();
+  const { data: session } = useAuthSession();
   const link = (href: string, text: string) => (
     <Link href={href} aria-current={pathname === href ? "page" : undefined}>
       {text}
@@ -24,6 +26,7 @@ export function MainNav() {
       </Link>
       <div className="links">
         <MusicSwitch />
+        {session?.isAdmin && link("/admin", "Admin")}
         {link("/account", "Account")}
       </div>
     </nav>

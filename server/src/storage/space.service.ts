@@ -1,5 +1,6 @@
 import { Injectable, PayloadTooLargeException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { User } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const GB = 1024 ** 3;
@@ -7,13 +8,18 @@ const GB = 1024 ** 3;
 /** How much of the shelf is taken. */
 @Injectable()
 export class SpaceService {
-  readonly limit: number;
+  /** For those who have no limit of their own. */
+  private readonly limit: number;
 
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
     this.limit = Number(config.get('STORAGE_LIMIT_GB') ?? 10) * GB;
+  }
+
+  limitOf({ limitGb }: Pick<User, 'limitGb'>): number {
+    return limitGb === null ? this.limit : limitGb * GB;
   }
 
   async used(userId: string): Promise<number> {
@@ -26,7 +32,11 @@ export class SpaceService {
   }
 
   async ensure(userId: string, bytes: number): Promise<void> {
-    if ((await this.used(userId)) + bytes > this.limit) {
+    const [used, user] = await Promise.all([
+      this.used(userId),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+    ]);
+    if (used + bytes > this.limitOf(user)) {
       throw new PayloadTooLargeException(
         'There is no tape left: your shelf is full. Delete something first.',
       );

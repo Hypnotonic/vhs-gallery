@@ -45,7 +45,7 @@ export class AuthController {
     const session = await this.auth.findSession(
       (req.cookies as Record<string, unknown>)[SESSION_COOKIE],
     );
-    return { loggedIn: !!session };
+    return { loggedIn: !!session, isAdmin: !!session?.user.isAdmin };
   }
 
   @Post('register')
@@ -64,7 +64,7 @@ export class AuthController {
   @HttpCode(204)
   @ApiOperation({ summary: 'Log in' })
   @ApiNoContentResponse({ description: 'The session is in a cookie' })
-  @ApiErrors(400, 401, 429)
+  @ApiErrors(400, 401, 403, 429)
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,

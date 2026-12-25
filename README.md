@@ -42,6 +42,50 @@ npm run dev                           # http://localhost:3000
 | `npm run api:generate`               | `client` | Requests and types from the running server   |
 | `npx prisma migrate dev --name name` | `server` | A migration after changing the schema        |
 
+## Production
+
+`docker-compose.prod.yml` builds and starts the whole site; tables are created
+and updated on every start. It is made for [Coolify](https://coolify.io), which
+deploys it from GitHub:
+
+1. Add the repository, choose **Docker Compose** as the build pack and
+   `/docker-compose.prod.yml` as the file.
+2. Give the `client` service a domain with the port, such as
+   `https://vhs.example.com:3000`. The port is inside the container; visitors
+   open the site without it. The site needs HTTPS: without it nobody stays
+   logged in.
+3. Set the variables:
+
+| Variable            | Required | What it is                                      |
+| ------------------- | -------- | ----------------------------------------------- |
+| `POSTGRES_PASSWORD` | yes      | Letters and digits; does not change afterwards  |
+| `CLIENT_URL`        | yes      | Address of the site, for links in emails        |
+| `SMTP_URL`          | no       | Without it a forgotten password stays forgotten |
+| `MAIL_FROM`         | no       | Who the emails are from                         |
+| `STORAGE_LIMIT_GB`  | no       | Space for each person, 10 by default            |
+
+The database and the files live in the volumes `postgres_data` and `storage`.
+Back up both, somewhere else than on the same server:
+
+```bash
+docker exec <postgres container> pg_dump -U vhs_user vhs_gallery > database.sql
+docker exec <server container> tar -C /app -cf - storage > storage.tar
+```
+
+## Administrators
+
+An administrator has the page `/admin`: who has an account and how much space
+they take, more or less space for one person, an email, blocking and deleting.
+Photos of other people are not shown there.
+
+The right is given only by a command on the server, after registering:
+
+```bash
+npm run admin -- anna@example.com              # in server/
+npm run admin -- anna@example.com off          # an ordinary member again
+node dist/src/admin anna@example.com           # in the production container
+```
+
 ## Good to know
 
 - Photos and songs are kept in `server/storage/`, not in the database. Back up

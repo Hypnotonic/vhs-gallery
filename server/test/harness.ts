@@ -20,6 +20,9 @@ export class Harness {
   storage!: string;
   /** Tokens from the emails that would have been sent. */
   readonly letters: { email: string; token: string }[] = [];
+  /** Emails written by an administrator; `mailDown` makes them fail. */
+  readonly posted: { to: string; subject: string; text: string }[] = [];
+  mailDown = false;
 
   async start(env: Record<string, string> = {}) {
     if (!process.env.DATABASE_URL?.endsWith('_test')) {
@@ -32,6 +35,12 @@ export class Harness {
       .useValue({
         sendPasswordLink: (email: string, token: string) => {
           this.letters.push({ email, token });
+          return Promise.resolve();
+        },
+        ready: true,
+        send: (to: string, subject: string, text: string) => {
+          if (this.mailDown) return Promise.reject(new Error('down'));
+          this.posted.push({ to, subject, text });
           return Promise.resolve();
         },
       })

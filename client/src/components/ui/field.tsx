@@ -27,6 +27,32 @@ export function Field({ label, hint, error, ...input }: Props) {
   );
 }
 
+interface TextAreaProps extends ComponentProps<"textarea"> {
+  label: string;
+  error?: string;
+}
+
+/** The same for several lines. */
+export function TextArea({ label, error, ...textarea }: TextAreaProps) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        {...textarea}
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-note` : undefined}
+      />
+      {error && (
+        <p id={`${id}-note`} className="bad">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface ChoiceProps<T extends string> {
   legend: string;
   name: string;

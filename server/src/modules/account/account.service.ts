@@ -21,9 +21,10 @@ export class AccountService {
     private readonly storage: StorageService,
   ) {}
 
-  async find({ id, name, email, look }: User): Promise<AccountDto> {
+  async find(user: User): Promise<AccountDto> {
+    const { id, name, email, look } = user;
     const used = await this.space.used(id);
-    return { name, email, look, used, limit: this.space.limit };
+    return { name, email, look, used, limit: this.space.limitOf(user) };
   }
 
   async update({ id }: User, data: UpdateAccountDto): Promise<AccountDto> {
@@ -65,7 +66,7 @@ export class AccountService {
     ]);
   }
 
-  async remove({ id }: User): Promise<void> {
+  async remove({ id }: Pick<User, 'id'>): Promise<void> {
     const where = { tape: { userId: id } };
     const select = { id: true };
     const [photos, songs] = await Promise.all([

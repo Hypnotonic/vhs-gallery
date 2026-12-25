@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, statfs, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 /**
  * Photos and songs live outside the database. This is a folder on the disk;
- * another storage only needs the same three methods. Keys are made of ids by
+ * another storage only needs the same methods. Keys are made of ids by
  * our own code and never come from a request.
  */
 @Injectable()
@@ -48,6 +48,13 @@ export class StorageService {
         },
       ),
     );
+  }
+
+  /** Bytes that are still free on the disk. */
+  async free(): Promise<number> {
+    await mkdir(this.root, { recursive: true });
+    const { bavail, bsize } = await statfs(this.root);
+    return bavail * bsize;
   }
 
   /** Removes a file, or a folder with everything in it. */

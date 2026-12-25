@@ -23,14 +23,20 @@ enum Look {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   /// Lower case
-  email        String   @unique
+  email        String    @unique
   name         String
   passwordHash String
   /// The look that new photos start with
-  look         Look     @default(Original)
-  createdAt    DateTime @default(now())
+  look         Look      @default(Original)
+  createdAt    DateTime  @default(now())
+  /// Given only by a command on the server, see src/admin.ts
+  isAdmin      Boolean   @default(false)
+  /// A blocked person cannot log in; the tapes stay
+  blockedAt    DateTime?
+  /// Gigabytes for this person instead of STORAGE_LIMIT_GB
+  limitGb      Int?
 
   sessions Session[]
   resets   PasswordReset[]

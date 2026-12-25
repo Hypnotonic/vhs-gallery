@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { CommonModule } from './common/common.module';
 import { AccountModule } from './modules/account/account.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CleanupModule } from './modules/cleanup/cleanup.module';
 import { HealthModule } from './modules/health/health.module';
@@ -20,6 +21,7 @@ import { StorageModule } from './storage/storage.module';
 
     AuthModule,
     AccountModule,
+    AdminModule,
     CleanupModule,
     HealthModule,
     PhotosModule,

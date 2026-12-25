@@ -1,0 +1,50 @@
+# The whole site for a real server: Coolify builds and starts it from GitHub.
+# Only the client is meant for visitors, on port 3000 behind an HTTPS proxy.
+name: vhs-gallery-prod
+
+services:
+  client:
+    build: ./client
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    expose:
+      - "3000"
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://vhs_user:${POSTGRES_PASSWORD:?letters and digits}@postgres:5432/vhs_gallery
+      # Address of the site, for links in emails
+      CLIENT_URL: ${CLIENT_URL:?for example https://vhs.example.com}
+      # For each person
+      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-10}
+      # Without it nobody can restore a forgotten password
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-VHS Gallery}
+    volumes:
+      - storage:/app/storage
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vhs_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?letters and digits}
+      POSTGRES_DB: vhs_gallery
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U vhs_user -d vhs_gallery"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  storage:

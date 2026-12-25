@@ -1,5 +1,5 @@
 /** Pages that only make sense after logging in; `proxy.ts` has the same list. */
-const PRIVATE = /^\/(shelf|timeline|account)(?=[/?]|$)/;
+const PRIVATE = /^\/(shelf|timeline|account|admin)(?=[/?]|$)/;
 
 export const isPrivate = (path: string) => PRIVATE.test(path);
 
