@@ -1,0 +1,62 @@
+# The site on a small server that cannot build it: GitHub Actions makes the images,
+# update.sh brings them here. Caddy gets the HTTPS certificate by itself.
+name: vhs-gallery
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SITE_DOMAIN:?for example name.duckdns.org} --to client:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - client
+
+  client:
+    image: ghcr.io/hypnotonic/vhs-gallery-client
+    restart: unless-stopped
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+    depends_on:
+      server:
+        condition: service_healthy
+
+  server:
+    image: ghcr.io/hypnotonic/vhs-gallery-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://vhs_user:${POSTGRES_PASSWORD:?letters and digits}@postgres:5432/vhs_gallery
+      CLIENT_URL: https://${SITE_DOMAIN}
+      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-10}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-VHS Gallery}
+      NODE_OPTIONS: --max-old-space-size=256
+    volumes:
+      - storage:/app/storage
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    command: postgres -c shared_buffers=64MB -c max_connections=30
+    environment:
+      POSTGRES_USER: vhs_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?letters and digits}
+      POSTGRES_DB: vhs_gallery
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U vhs_user -d vhs_gallery"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  caddy_data:
+  postgres_data:
+  storage:

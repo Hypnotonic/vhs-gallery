@@ -1,6 +1,6 @@
-# The whole Oracle Cloud server of VHS Gallery: network, firewall, machine, Coolify.
-# Made for Oracle Resource Manager (Stacks), which signs in by itself and fills in
-# tenancy_ocid, compartment_ocid and region. Everything stays within Always Free.
+# The whole Oracle Cloud server of VHS Gallery: network, firewall, machine, Docker.
+# Everything stays within Always Free. The machine is small (1 GB of memory), so the
+# site is built elsewhere and only runs here.
 
 terraform {
   required_version = ">= 1.5.0"
@@ -37,7 +37,7 @@ variable "ssh_public_key" {
 
 variable "my_ip" {
   type        = string
-  description = "Your own public IPv4 address, such as 203.0.113.7. Only it can reach SSH and the Coolify panel."
+  description = "Your own public IPv4 address, such as 203.0.113.7. Only it can reach SSH."
 
   validation {
     condition     = can(cidrnetmask("${var.my_ip}/32"))
@@ -47,34 +47,12 @@ variable "my_ip" {
 
 variable "availability_domain" {
   type        = number
-  default     = 1
-  description = "1, 2 or 3. If Oracle is out of capacity, change it and apply again."
+  default     = 2
+  description = "1, 2 or 3. In Frankfurt only 2 has the free E2.1.Micro."
 
   validation {
     condition     = contains([1, 2, 3], var.availability_domain)
     error_message = "Enter 1, 2 or 3."
-  }
-}
-
-variable "ocpus" {
-  type        = number
-  default     = 1
-  description = "Processors. Always Free allows 2 in total."
-
-  validation {
-    condition     = contains([1, 2], var.ocpus)
-    error_message = "Enter 1 or 2: more is not free."
-  }
-}
-
-variable "memory_gb" {
-  type        = number
-  default     = 6
-  description = "Memory in GB. Always Free allows 12 in total."
-
-  validation {
-    condition     = var.memory_gb >= 4 && var.memory_gb <= 12
-    error_message = "Enter 4 to 12: more is not free."
   }
 }
 
@@ -83,8 +61,9 @@ provider "oci" {
 }
 
 locals {
+  shape       = "VM.Standard.E2.1.Micro"
   open_ports  = [80, 443]
-  owner_ports = [22, 8000, 6001, 6002]
+  owner_ports = [22]
 }
 
 data "oci_identity_availability_domains" "all" {
@@ -95,7 +74,7 @@ data "oci_core_images" "ubuntu" {
   compartment_id           = var.compartment_ocid
   operating_system         = "Canonical Ubuntu"
   operating_system_version = "24.04"
-  shape                    = "VM.Standard.A1.Flex"
+  shape                    = local.shape
   sort_by                  = "TIMECREATED"
   sort_order               = "DESC"
 }
@@ -146,7 +125,7 @@ resource "oci_core_security_list" "main" {
     }
   }
 
-  # SSH and the Coolify panel, for the owner only.
+  # SSH, for the owner only.
   dynamic "ingress_security_rules" {
     for_each = local.owner_ports
     content {
@@ -183,12 +162,7 @@ resource "oci_core_instance" "main" {
   compartment_id      = var.compartment_ocid
   availability_domain = data.oci_identity_availability_domains.all.availability_domains[var.availability_domain - 1].name
   display_name        = "vhs-gallery"
-  shape               = "VM.Standard.A1.Flex"
-
-  shape_config {
-    ocpus         = var.ocpus
-    memory_in_gbs = var.memory_gb
-  }
+  shape               = local.shape
 
   source_details {
     source_type             = "image"
@@ -204,13 +178,23 @@ resource "oci_core_instance" "main" {
 
   metadata = {
     ssh_authorized_keys = trimspace(var.ssh_public_key)
-    user_data = base64encode(<<-EOT
+    # Git on Windows may save this file with CRLF, and Linux cannot run such a script.
+    user_data = base64encode(replace(<<-EOT
       #!/bin/bash
-      export HOME=/root
-      curl -fsSL https://cdn.coollabs.io/coolify/install.sh -o /root/coolify-install.sh \
-        && bash /root/coolify-install.sh > /var/log/coolify-install.log 2>&1
+      exec > /var/log/vhs-setup.log 2>&1
+      set -ex
+      # 1 GB of memory is not enough without it
+      fallocate -l 4G /swapfile
+      chmod 600 /swapfile
+      mkswap /swapfile
+      swapon /swapfile
+      echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      curl -fsSL --retry 5 https://get.docker.com -o /root/get-docker.sh
+      sh /root/get-docker.sh
+      usermod -aG docker ubuntu
+      touch /var/lib/vhs-ready
     EOT
-    )
+    , "\r\n", "\n"))
   }
 
   # The disk holds the photos. A newer Ubuntu image or an edited variable must not
@@ -225,9 +209,4 @@ resource "oci_core_instance" "main" {
 
 output "server_ip" {
   value = oci_core_instance.main.public_ip
-}
-
-output "coolify" {
-  description = "Opens about ten minutes after the server is created. Register at once."
-  value       = "http://${oci_core_instance.main.public_ip}:8000"
 }

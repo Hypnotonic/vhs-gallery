@@ -72,6 +72,17 @@ docker exec <postgres container> pg_dump -U vhs_user vhs_gallery > database.sql
 docker exec <server container> tar -C /app -cf - storage > storage.tar
 ```
 
+### A small free server
+
+Coolify and the build need more memory than the free 1 GB machine of Oracle
+Cloud has, so `deploy/oracle/` does without them:
+
+- `main.tf` creates the network and the machine with Docker (`terraform apply`).
+- After a push to `master` GitHub Actions builds the images.
+- `update.sh` on the server fetches them every few minutes and restarts the site.
+- Settings are in `deploy/oracle/.env` on the server: `SITE_DOMAIN`,
+  `POSTGRES_PASSWORD` and the optional ones from the table above.
+
 ## Administrators
 
 An administrator has the page `/admin`: who has an account and how much space

@@ -4,3 +4,8 @@ dist/
 .vscode/
 .claude/
 .mcp.json
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

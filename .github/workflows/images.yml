@@ -1,0 +1,33 @@
+# Builds the site for the small server, which cannot do it itself.
+# The server looks for new images every few minutes: deploy/oracle/update.sh
+name: Images
+
+on:
+  push:
+    branches: [master]
+    paths: [client/**, server/**, .github/workflows/images.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: images
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        part: [client, server]
+    env:
+      IMAGE: ghcr.io/hypnotonic/vhs-gallery-${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t "$IMAGE:latest" "${{ matrix.part }}"
+      - run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          TOKEN: ${{ github.token }}
+      - run: docker push "$IMAGE:latest"
