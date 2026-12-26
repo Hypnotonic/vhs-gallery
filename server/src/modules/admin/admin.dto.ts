@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { Keeper } from '../../../generated/prisma/client';
 import { LongText, Text } from '../../common/fields';
 
 export class MemberDto {
@@ -20,6 +21,9 @@ export class MemberDto {
 
   @ApiProperty()
   blocked!: boolean;
+
+  @ApiProperty({ enum: Keeper, enumName: 'Keeper', nullable: true })
+  keeper!: Keeper | null;
 
   @ApiProperty()
   tapes!: number;

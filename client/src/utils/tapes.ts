@@ -1,14 +1,33 @@
-import type { Genre, Look, TapeDto } from "@/api/generated/model";
+import type { Genre, Look, Sleeve, TapeDto } from "@/api/generated/model";
 
-export const GENRES: Genre[] = ["Family", "Trip", "Party", "Home", "Random"];
+export const GENRES: Genre[] = ["Family", "Trip", "Party", "Home", "Other"];
 
 export const COLORS = {
   Orange: "#F0954D",
   Teal: "#2BAFAA",
   Red: "#E4432B",
   Yellow: "#F5C542",
-  Blue: "#7F9CCB",
+  Magenta: "#D23C77",
+  Violet: "#7A4FA3",
+  Cobalt: "#2F56A6",
+  Sky: "#7F9CCB",
+  Green: "#5E9A48",
+  Grey: "#8C8478",
 } as const;
+
+/** The first one is a bare cassette, the others are printed boxes. */
+export const SLEEVES: Sleeve[] = [
+  "Cassette",
+  "Rainbow",
+  "Stripes",
+  "Sunset",
+  "Rental",
+  "Bars",
+  "Shapes",
+  "Blank",
+  "Static",
+  "Fade",
+];
 
 export const LOOKS: Record<Look, string> = {
   Original: "Original",
@@ -23,9 +42,13 @@ export const photoUrl = (id: string, version: PhotoVersion) =>
   `/api/photos/${id}/${version}`;
 export const songUrl = (id: string) => `/api/songs/${id}`;
 
-/** About half of the tapes live in a printed sleeve, always the same ones. */
-export const hasSleeve = (tape: TapeDto) =>
-  parseInt(tape.id.slice(-1), 16) % 2 === 0;
+/** What there is least of among the used ones, so that tapes differ. */
+export function leastUsed<T>(options: T[], used: T[]): T {
+  const count = (option: T) => used.filter((item) => item === option).length;
+  return options.reduce((best, option) =>
+    count(option) < count(best) ? option : best,
+  );
+}
 
 export const newestFirst = (tapes: TapeDto[]) =>
   [...tapes].sort((a, b) => b.date.localeCompare(a.date));

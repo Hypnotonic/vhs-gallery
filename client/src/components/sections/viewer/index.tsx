@@ -13,6 +13,7 @@ import {
 import type { PhotoDto, TapeDto } from "@/api/generated/model";
 import { Film } from "@/components/layout/film";
 import { SeekBar } from "@/components/ui/seek-bar";
+import { Shot } from "@/components/ui/shot";
 import { Strip } from "@/components/ui/strip";
 import { Toast } from "@/components/ui/toast";
 import {
@@ -27,7 +28,8 @@ import {
 } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
 import { counter, stamp } from "@/utils/format";
-import { photoUrl } from "@/utils/tapes";
+import { usePhotoFile } from "@/hooks/use-file";
+import { SaveButton } from "./save-button";
 import { SoundPanel } from "./sound-panel";
 import { travel } from "./travel";
 import { useHiss } from "./use-hiss";
@@ -91,8 +93,10 @@ export function Viewer({
   const slide = slides.at(at);
   const song = currentSong(player);
   const songs = player.order.length;
-  const src = slide && photoUrl(slide.photo.id, clean ? "clean" : "view");
+  const version = clean ? "clean" : "view";
+  const { src, missing } = usePhotoFile(slide?.photo, version);
   const following = slides.at((at + 1) % (count || 1));
+  const { src: nextSrc } = usePhotoFile(following?.photo, version);
 
   /*
    * Pause stops the whole tape. Hold keeps one photo on the screen while the
@@ -163,15 +167,13 @@ export function Viewer({
   useEffect(() => changeTape(), [tapeId]);
 
   const advance = useEffectEvent(() => step(1));
-  const ready = loaded === src;
+  const ready = missing || loaded === src;
   useEffect(() => {
     if (!playing || held || !ready) return;
     const timer = setTimeout(advance, SLIDE_MS);
     return () => clearTimeout(timer);
   }, [playing, held, ready, at]);
 
-  const nextSrc =
-    following && photoUrl(following.photo.id, clean ? "clean" : "view");
   useEffect(() => {
     if (playing && nextSrc) new Image().src = nextSrc;
   }, [playing, nextSrc]);
@@ -241,8 +243,9 @@ export function Viewer({
               if (Math.abs(distance) > 45) step(distance < 0 ? 1 : -1);
             }}
           >
-            <img
-              src={src}
+            <Shot
+              photo={slide.photo}
+              version={version}
               alt={`${tape.name}, photo ${at + 1} of ${count}`}
               onLoad={({ currentTarget: image }) => {
                 setTall(image.naturalHeight > image.naturalWidth);
@@ -353,10 +356,21 @@ export function Viewer({
             onPick={show}
             photos={slides.map(({ photo }) => ({
               id: photo.id,
-              src: photoUrl(photo.id, "thumb"),
+              picture: (
+                <Shot photo={photo} version="thumb" alt="" loading="lazy" />
+              ),
             }))}
           />
-          <div className="acts">{children}</div>
+          <div className="acts">
+            <SaveButton
+              key={`${slide.photo.id} ${version}`}
+              tape={tape}
+              number={at + 1}
+              photo={slide.photo}
+              clean={clean}
+            />
+            {children}
+          </div>
         </div>
       </div>
       <Film />

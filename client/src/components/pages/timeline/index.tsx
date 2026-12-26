@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { TapeDto } from "@/api/generated/model";
 import { TapePlayer } from "@/components/sections/tape-player";
+import { Shot } from "@/components/ui/shot";
 import { Viewer, type ViewerHandle } from "@/components/sections/viewer";
 import { useOnHide } from "@/hooks/use-on-hide";
 import { useTv } from "@/hooks/use-tv";
@@ -20,7 +21,6 @@ import { useTapes } from "@/hooks/use-tapes";
 import { pauseMusic, playMusic, putIn, usePlayer } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
 import { apart, plural, stamp, yearOf } from "@/utils/format";
-import { photoUrl } from "@/utils/tapes";
 
 export default function Timeline() {
   const { tapes } = useTapes();
@@ -481,7 +481,7 @@ const Roll = memo(function Roll({ tape, before, first, current }: RollProps) {
                 data-index={first + index}
                 aria-label={`${tape.name}, ${date}, photo ${index + 1} of ${tape.photos.length}`}
               >
-                <img src={photoUrl(photo.id, "thumb")} alt="" loading="lazy" />
+                <Shot photo={photo} version="thumb" alt="" loading="lazy" />
               </button>
             </li>
           ))}

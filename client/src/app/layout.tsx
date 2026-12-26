@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Bebas_Neue,
   Permanent_Marker,
@@ -36,6 +36,14 @@ const osd = VT323({
 export const metadata: Metadata = {
   title: { default: "VHS Gallery", template: "%s — VHS Gallery" },
   description: "Your photos deserve better than a folder.",
+  appleWebApp: { title: "VHS Gallery", statusBarStyle: "black" },
+  icons: { apple: "/icon-180.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1b1310",
+  // Up to the edges of a phone; the styles keep clear of its corners
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

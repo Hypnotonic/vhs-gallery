@@ -61,19 +61,26 @@ export class Harness {
     return request.agent(this.app.getHttpServer());
   }
 
-  async member(name = 'Anna'): Promise<Agent> {
+  async member(name = 'Anna', keeper = 'Server'): Promise<Agent> {
     const agent = this.guest();
     await agent
       .post('/auth/register')
       .send({ name, email: `${name}@example.com`, password: 'rewind me' })
       .expect(204);
+    await agent.post('/account/keeper').send({ keeper }).expect(200);
     return agent;
   }
 
   async tape(agent: Agent, name = 'Summer, sea', date = '1994-08-14') {
     const { body } = await agent
       .post('/tapes')
-      .send({ name, genre: 'Family', date, color: '#F0954D' })
+      .send({
+        name,
+        genre: 'Family',
+        date,
+        color: '#F0954D',
+        sleeve: 'Cassette',
+      })
       .expect(201);
     return (body as { id: string }).id;
   }

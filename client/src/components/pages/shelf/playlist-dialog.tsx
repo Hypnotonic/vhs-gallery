@@ -7,25 +7,37 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { explain } from "@/api/fetcher";
-import { songsAdd } from "@/api/generated/endpoints";
-import type { PlaylistDto, SongDto, TapeDto } from "@/api/generated/model";
+import type {
+  PlaylistDto,
+  SongDto,
+  TapeDto,
+  UploadSongDto,
+} from "@/api/generated/model";
 import { Dialog } from "@/components/ui/dialog";
+import { useSongFile } from "@/hooks/use-file";
 import { pauseMusic } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
 import { clock, playlistText, skipped } from "@/utils/format";
 import { readSong, SONG_RULE } from "@/utils/songs";
-import { MAX_SONGS, moveItem, songUrl } from "@/utils/tapes";
+import { MAX_SONGS, moveItem } from "@/utils/tapes";
 
 interface Props {
   tape: TapeDto;
   /** Songs to add right away. */
   files?: File[];
+  addSong: (song: UploadSongDto) => Promise<SongDto>;
   onSave: (playlist: PlaylistDto) => Promise<void>;
   onClose: () => void;
 }
 
 /** A draft of the playlist; it lands on the tape with Save. */
-export function PlaylistDialog({ tape, files, onSave, onClose }: Props) {
+export function PlaylistDialog({
+  tape,
+  files,
+  addSong,
+  onSave,
+  onClose,
+}: Props) {
   const [songs, setSongs] = useState(tape.songs);
   const [shuffle, setShuffle] = useState(tape.shuffle);
   const [currentId, setCurrentId] = useState(tape.songs.at(0)?.id);
@@ -68,7 +80,7 @@ export function PlaylistDialog({ tape, files, onSave, onClose }: Props) {
         continue;
       }
       try {
-        const song = await songsAdd(tape.id, ready);
+        const song = await addSong(ready);
         count++;
         first ??= song;
         setSongs((songs) => [...songs, song]);
@@ -321,6 +333,7 @@ interface StartProps {
 function StartPicker({ song, number, onStart }: StartProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const { src } = useSongFile(song);
   const [listening, setListening] = useState(false);
   const { peaks, start, duration } = song;
 
@@ -382,7 +395,7 @@ function StartPicker({ song, number, onStart }: StartProps) {
       </div>
       <audio
         ref={audio}
-        src={songUrl(song.id)}
+        src={src}
         preload="none"
         onPlay={() => setListening(true)}
         onPause={() => setListening(false)}

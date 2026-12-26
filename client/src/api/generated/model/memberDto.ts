@@ -4,6 +4,7 @@
  * VHS Gallery API
  * OpenAPI spec version: 1.0
  */
+import type { Keeper } from './keeper';
 
 export interface MemberDto {
   id: string;
@@ -12,6 +13,7 @@ export interface MemberDto {
   createdAt: string;
   isAdmin: boolean;
   blocked: boolean;
+  keeper: Keeper | null;
   tapes: number;
   photos: number;
   songs: number;

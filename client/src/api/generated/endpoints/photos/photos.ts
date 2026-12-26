@@ -25,6 +25,7 @@ import type {
 
 import type {
   ErrorDto,
+  LocalPhotoDto,
   MovePhotoDto,
   PhotoDto,
   UploadPhotoDto
@@ -150,6 +151,78 @@ export const usePhotosAdd = <TError = ErrorType<ErrorDto>,
         TContext
       > => {
       return useMutation(getPhotosAddMutationOptions(options), queryClient);
+    }
+    export const getPhotosAddLocalUrl = (tapeId: string,) => {
+
+
+
+
+  return `/tapes/${tapeId}/photos/local`
+}
+
+/**
+ * @summary Record a photo whose files stay on the device
+ */
+export const photosAddLocal = async (tapeId: string,
+    localPhotoDto: LocalPhotoDto, options?: Parameters<typeof fetcher>[1]): Promise<PhotoDto> => {
+
+  return fetcher<PhotoDto>(getPhotosAddLocalUrl(tapeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(localPhotoDto)
+  }
+);}
+
+
+
+
+
+export const getPhotosAddLocalMutationKey = () => ['photosAddLocal'] as const;
+
+export const getPhotosAddLocalMutationOptions = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosAddLocal>>, TError,PhotosAddLocalMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof photosAddLocal>>, TError,PhotosAddLocalMutationVariables, TContext> => {
+
+const mutationKey = getPhotosAddLocalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof photosAddLocal>>, PhotosAddLocalMutationVariables> = (props) => {
+          const {tapeId,data} = props ?? {};
+
+          return  photosAddLocal(tapeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PhotosAddLocalMutationResult = NonNullable<Awaited<ReturnType<typeof photosAddLocal>>>
+    export type PhotosAddLocalMutationBody = LocalPhotoDto
+    export type PhotosAddLocalMutationError = ErrorType<ErrorDto>
+    export type PhotosAddLocalMutationVariables = {tapeId: string;data: LocalPhotoDto}
+
+    /** @summary Record a photo whose files stay on the device */
+export const usePhotosAddLocal = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosAddLocal>>, TError,PhotosAddLocalMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof photosAddLocal>>,
+        TError,
+        PhotosAddLocalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPhotosAddLocalMutationOptions(options), queryClient);
     }
     export const getPhotosSendUrl = (id: string,
     version: 'original' | 'view' | 'clean' | 'thumb',) => {

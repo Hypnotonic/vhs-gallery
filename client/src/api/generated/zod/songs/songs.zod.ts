@@ -22,6 +22,22 @@ export const SongsAddBody = zod.object({
 })
 
 /**
+ * @summary Add a song whose file stays on the device
+ */
+export const songsAddLocalBodyNameMax = 200;
+
+
+
+export const SongsAddLocalBody = zod.object({
+  "name": zod.string().max(songsAddLocalBodyNameMax),
+  "duration": zod.number().describe('Seconds'),
+  "peaks": zod.array(zod.number()).describe('Loudness over the song, 0–1'),
+  "id": zod.uuid().describe('The name of the file there'),
+  "type": zod.string(),
+  "size": zod.number().describe('Bytes')
+})
+
+/**
  * @summary Save the songs of a tape and their order
  */
 export const SongsSavePlaylistBody = zod.object({

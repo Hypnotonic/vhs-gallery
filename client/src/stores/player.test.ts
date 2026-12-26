@@ -23,6 +23,7 @@ const tape = (id: string, songs: string) => ({
     duration: 60,
     start: 0,
     peaks: [],
+    local: false,
   })),
 });
 const now = () => currentSong(usePlayer.getState())?.id;

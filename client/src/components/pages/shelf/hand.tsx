@@ -1,9 +1,9 @@
 import type { ReactNode, Ref } from "react";
 import type { TapeDto } from "@/api/generated/model";
 import { TapePlayer } from "@/components/sections/tape-player";
+import { Shot } from "@/components/ui/shot";
 import { Strip } from "@/components/ui/strip";
 import { counter, plural, stamp } from "@/utils/format";
-import { photoUrl } from "@/utils/tapes";
 import { useFileDrop } from "./use-file-drop";
 
 interface Props {
@@ -43,7 +43,7 @@ export function Hand({ ref, screenRef, ...props }: Props) {
   } else if (count) {
     about = `${tape.genre}, ${plural(count, "photo")}`;
   } else {
-    about = `${tape.genre}. Nothing recorded yet. Drop photos here or pick them from your computer.`;
+    about = `${tape.genre}. Nothing recorded yet. Add photos from this device.`;
   }
 
   return (
@@ -62,8 +62,9 @@ export function Hand({ ref, screenRef, ...props }: Props) {
         onClick={props.onWatch}
       >
         {tape && count > 0 ? (
-          <img
-            src={photoUrl(tape.photos[shot].id, "view")}
+          <Shot
+            photo={tape.photos[shot]}
+            version="view"
             alt={`${tape.name}, photo ${shot + 1} of ${count}`}
           />
         ) : (
@@ -86,9 +87,11 @@ export function Hand({ ref, screenRef, ...props }: Props) {
           label="Photos on this tape"
           current={shot}
           onPick={props.onShot}
-          photos={tape.photos.map(({ id }) => ({
-            id,
-            src: photoUrl(id, "thumb"),
+          photos={tape.photos.map((photo) => ({
+            id: photo.id,
+            picture: (
+              <Shot photo={photo} version="thumb" alt="" loading="lazy" />
+            ),
           }))}
         />
       )}

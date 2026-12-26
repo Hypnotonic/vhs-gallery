@@ -25,6 +25,7 @@ import type {
 
 import type {
   ErrorDto,
+  LocalSongDto,
   PlaylistDto,
   SongDto,
   TapeDto,
@@ -150,6 +151,78 @@ export const useSongsAdd = <TError = ErrorType<ErrorDto>,
         TContext
       > => {
       return useMutation(getSongsAddMutationOptions(options), queryClient);
+    }
+    export const getSongsAddLocalUrl = (tapeId: string,) => {
+
+
+
+
+  return `/tapes/${tapeId}/songs/local`
+}
+
+/**
+ * @summary Add a song whose file stays on the device
+ */
+export const songsAddLocal = async (tapeId: string,
+    localSongDto: LocalSongDto, options?: Parameters<typeof fetcher>[1]): Promise<SongDto> => {
+
+  return fetcher<SongDto>(getSongsAddLocalUrl(tapeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(localSongDto)
+  }
+);}
+
+
+
+
+
+export const getSongsAddLocalMutationKey = () => ['songsAddLocal'] as const;
+
+export const getSongsAddLocalMutationOptions = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof songsAddLocal>>, TError,SongsAddLocalMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof songsAddLocal>>, TError,SongsAddLocalMutationVariables, TContext> => {
+
+const mutationKey = getSongsAddLocalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof songsAddLocal>>, SongsAddLocalMutationVariables> = (props) => {
+          const {tapeId,data} = props ?? {};
+
+          return  songsAddLocal(tapeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SongsAddLocalMutationResult = NonNullable<Awaited<ReturnType<typeof songsAddLocal>>>
+    export type SongsAddLocalMutationBody = LocalSongDto
+    export type SongsAddLocalMutationError = ErrorType<ErrorDto>
+    export type SongsAddLocalMutationVariables = {tapeId: string;data: LocalSongDto}
+
+    /** @summary Add a song whose file stays on the device */
+export const useSongsAddLocal = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof songsAddLocal>>, TError,SongsAddLocalMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof songsAddLocal>>,
+        TError,
+        SongsAddLocalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSongsAddLocalMutationOptions(options), queryClient);
     }
     export const getSongsSavePlaylistUrl = (tapeId: string,) => {
 

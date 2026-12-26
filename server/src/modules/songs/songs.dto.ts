@@ -1,13 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsInt,
   IsNumber,
   IsOptional,
   IsUUID,
+  Matches,
   Max,
   Min,
   ValidateNested,
@@ -15,6 +17,8 @@ import {
 import { Text } from '../../common/fields';
 
 export const MAX_SONGS = 30;
+export const MAX_BYTES = 15 * 1024 * 1024;
+export const MUSIC = /^audio\/[\w.+-]+$/;
 
 export class SongDto {
   @ApiProperty({ format: 'uuid' })
@@ -31,6 +35,9 @@ export class SongDto {
 
   @ApiProperty({ type: [Number], description: 'Loudness over the song, 0–1' })
   peaks!: number[];
+
+  @ApiProperty({ description: 'The file is on the device of the owner' })
+  local!: boolean;
 }
 
 /** Numbers come from the browser, which has already opened the song. */
@@ -61,6 +68,32 @@ export class UploadSongDto {
   @ArrayMaxSize(200)
   @IsNumber({}, { each: true })
   peaks!: number[];
+}
+
+/** A song that stays on the device: only what has to be remembered. */
+export class LocalSongDto extends OmitType(UploadSongDto, [
+  'file',
+  'peaks',
+] as const) {
+  @ApiProperty({ type: [Number], description: 'Loudness over the song, 0–1' })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsNumber({}, { each: true })
+  peaks!: number[];
+
+  @ApiProperty({ format: 'uuid', description: 'The name of the file there' })
+  @IsUUID()
+  id!: string;
+
+  @ApiProperty({ example: 'audio/mpeg' })
+  @Matches(MUSIC, { message: 'This does not open as music.' })
+  type!: string;
+
+  @ApiProperty({ description: 'Bytes' })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_BYTES)
+  size!: number;
 }
 
 export class PlaylistSongDto {

@@ -14,6 +14,7 @@ import {
 import type { AccountDto, Look } from "@/api/generated/model";
 import { EraseDialog } from "@/components/sections/erase-dialog";
 import { Choice, Field } from "@/components/ui/field";
+import { eraseDevice } from "@/utils/device";
 import { useOnHide } from "@/hooks/use-on-hide";
 import { useStatus } from "@/hooks/use-status";
 import { notify } from "@/stores/toast";
@@ -68,6 +69,7 @@ export default function Account() {
           keep="Keep my tapes"
           onErase={async () => {
             await accountRemove();
+            if (account) await eraseDevice(account.id);
             location.replace("/");
           }}
           onClose={() => setErasing(false)}
@@ -260,7 +262,7 @@ function LookForm({ account }: { account: AccountDto }) {
 
 /** The free space as a cassette: photos fill the right reel. */
 function Space({ account }: { account: AccountDto }) {
-  const { used, limit, name } = account;
+  const { used, limit, name, keeper } = account;
   const part = Math.min(1, used / limit);
   const wound = (share: number) => `${30 + 75 * Math.sqrt(share)}%`;
   return (
@@ -270,6 +272,13 @@ function Space({ account }: { account: AccountDto }) {
         {size(Math.max(0, limit - used))} free. That is what the left reel
         shows; your photos are on the right one.
       </p>
+      {keeper && (
+        <p>
+          {keeper === "Server"
+            ? "Photos and music are kept on our server: open your shelf on any device."
+            : "Photos and music are kept only in the browser where you added them. Clearing its data erases them, so save copies of what matters."}
+        </p>
+      )}
       <div
         className="tape"
         role="img"

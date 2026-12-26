@@ -5,17 +5,19 @@ import {
   currentSong,
   listenToSeek,
   nextSong,
+  pauseMusic,
   songTime,
   stopMusic,
   tick,
   usePlayer,
 } from "@/stores/player";
+import { useSongFile } from "@/hooks/use-file";
+import { notify } from "@/stores/toast";
 import { useViewerPrefs } from "@/stores/viewer";
-import { songUrl } from "@/utils/tapes";
 
 /** The sound itself. Lives in the layout, so pages and dialogs come and go. */
 export function MusicPlayer() {
-  const id = usePlayer((state) => currentSong(state)?.id);
+  const { src, missing } = useSongFile(usePlayer(currentSong));
   const take = usePlayer((state) => state.take);
   const playing = usePlayer((state) => state.playing);
   const { music, volume } = useViewerPrefs();
@@ -43,16 +45,22 @@ export function MusicPlayer() {
   }, []);
 
   const loud = volume / 100;
-  const on = playing && music && !!id;
+  const on = playing && music && !!src;
+  const absent = playing && music && missing;
+  useEffect(() => {
+    if (!absent) return;
+    pauseMusic();
+    notify("This music is kept on another device.");
+  }, [absent]);
   useEffect(() => {
     if (!player.current) return;
     const { audio } = player.current;
     audio.volume = loud;
-    if (on && id) {
+    if (on && src) {
       if (player.current.take !== take) {
         const time = songTime();
         player.current.take = take;
-        audio.src = songUrl(id);
+        audio.src = src;
         audio.currentTime = time;
       }
       audio.play().catch(() => {});
@@ -69,7 +77,7 @@ export function MusicPlayer() {
       audio.pause();
     }, 40);
     return () => clearInterval(timer);
-  }, [on, id, take, loud]);
+  }, [on, src, take, loud]);
 
   return null;
 }

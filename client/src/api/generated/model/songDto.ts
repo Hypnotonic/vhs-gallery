@@ -14,4 +14,6 @@ export interface SongDto {
   start: number;
   /** Loudness over the song, 0–1 */
   peaks: number[];
+  /** The file is on the device of the owner */
+  local: boolean;
 }

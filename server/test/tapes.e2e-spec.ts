@@ -47,6 +47,7 @@ describe('Tapes', () => {
       genre: 'Home',
       date: '1999-12-31',
       color: '#E4432B',
+      sleeve: 'Sunset',
     };
     for (const bad of [
       { name: '  ' },
@@ -54,6 +55,7 @@ describe('Tapes', () => {
       { date: '1999-02-30' },
       { date: '1999' },
       { color: 'red;}' },
+      { sleeve: 'Velvet' },
     ]) {
       await anna
         .post('/tapes')

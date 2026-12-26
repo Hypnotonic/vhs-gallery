@@ -4,12 +4,16 @@
  * VHS Gallery API
  * OpenAPI spec version: 1.0
  */
+import type { Keeper } from './keeper';
 import type { Look } from './look';
 
 export interface AccountDto {
+  id: string;
   name: string;
   email: string;
   look: Look;
+  /** Where the files are kept; nothing until it is chosen */
+  keeper: Keeper | null;
   /** Bytes taken by photos and songs */
   used: number;
   /** Bytes there are in all */

@@ -103,7 +103,7 @@ export function UploadDialog({
         onPick={(index) => !running && setAt(index)}
         photos={photos.map((photo, index) => ({
           id: String(index),
-          src: photo.thumb,
+          picture: <img src={photo.thumb} alt="" />,
         }))}
       />
       <div className="body">

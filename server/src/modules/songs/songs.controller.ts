@@ -24,10 +24,14 @@ import type { User } from '../../../generated/prisma/client';
 import { ApiErrors } from '../../common/api-docs';
 import { CurrentUser } from '../../common/auth';
 import { TapeDto } from '../tapes/tapes.dto';
-import { PlaylistDto, SongDto, UploadSongDto } from './songs.dto';
+import {
+  LocalSongDto,
+  MAX_BYTES,
+  PlaylistDto,
+  SongDto,
+  UploadSongDto,
+} from './songs.dto';
 import { SongsService } from './songs.service';
-
-const MAX_BYTES = 15 * 1024 * 1024;
 
 @ApiTags('songs')
 @Controller()
@@ -39,7 +43,7 @@ export class SongsController {
   @ApiOperation({ summary: 'Upload a song; it plays once it is on the list' })
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ type: SongDto })
-  @ApiErrors(400, 401, 404, 413)
+  @ApiErrors(400, 401, 404, 409, 413)
   add(
     @CurrentUser() user: User,
     @Param('tapeId', ParseUUIDPipe) tapeId: string,
@@ -47,6 +51,18 @@ export class SongsController {
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<SongDto> {
     return this.songs.add(user.id, tapeId, dto, file);
+  }
+
+  @Post('tapes/:tapeId/songs/local')
+  @ApiOperation({ summary: 'Add a song whose file stays on the device' })
+  @ApiCreatedResponse({ type: SongDto })
+  @ApiErrors(400, 401, 404, 409, 413)
+  addLocal(
+    @CurrentUser() user: User,
+    @Param('tapeId', ParseUUIDPipe) tapeId: string,
+    @Body() dto: LocalSongDto,
+  ): Promise<SongDto> {
+    return this.songs.addLocal(user.id, tapeId, dto);
   }
 
   @Put('tapes/:tapeId/playlist')

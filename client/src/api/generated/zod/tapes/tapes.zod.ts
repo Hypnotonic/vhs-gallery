@@ -16,9 +16,10 @@ export const tapesCreateBodyNameMax = 28;
 
 export const TapesCreateBody = zod.object({
   "name": zod.string().max(tapesCreateBodyNameMax),
-  "genre": zod.enum(['Family', 'Trip', 'Party', 'Home', 'Random']),
+  "genre": zod.enum(['Family', 'Trip', 'Party', 'Home', 'Other']),
   "date": zod.string(),
-  "color": zod.enum(['#F0954D', '#2BAFAA', '#E4432B', '#F5C542', '#7F9CCB'])
+  "color": zod.enum(['#F0954D', '#2BAFAA', '#E4432B', '#F5C542', '#7F9CCB', '#D23C77', '#7A4FA3', '#2F56A6', '#5E9A48', '#8C8478']),
+  "sleeve": zod.enum(['Cassette', 'Blank', 'Stripes', 'Rainbow', 'Sunset', 'Bars', 'Shapes', 'Static', 'Fade', 'Rental'])
 })
 
 /**
@@ -30,8 +31,9 @@ export const tapesUpdateBodyNameMax = 28;
 
 export const TapesUpdateBody = zod.object({
   "name": zod.string().max(tapesUpdateBodyNameMax).optional(),
-  "genre": zod.enum(['Family', 'Trip', 'Party', 'Home', 'Random']).optional(),
+  "genre": zod.enum(['Family', 'Trip', 'Party', 'Home', 'Other']).optional(),
   "date": zod.string().optional(),
-  "color": zod.enum(['#F0954D', '#2BAFAA', '#E4432B', '#F5C542', '#7F9CCB']).optional()
+  "color": zod.enum(['#F0954D', '#2BAFAA', '#E4432B', '#F5C542', '#7F9CCB', '#D23C77', '#7A4FA3', '#2F56A6', '#5E9A48', '#8C8478']).optional(),
+  "sleeve": zod.enum(['Cassette', 'Blank', 'Stripes', 'Rainbow', 'Sunset', 'Bars', 'Shapes', 'Static', 'Fade', 'Rental']).optional()
 })
 

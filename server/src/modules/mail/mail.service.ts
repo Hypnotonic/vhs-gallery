@@ -13,6 +13,14 @@ export class MailService {
     return !!this.config.get<string>('SMTP_URL');
   }
 
+  /** Mail servers want an address, so without one it is the login there. */
+  private get from(): string {
+    const from = this.config.get<string>('MAIL_FROM') || 'VHS Gallery';
+    if (from.includes('@')) return from;
+    const { username } = new URL(this.config.getOrThrow<string>('SMTP_URL'));
+    return `${from} <${decodeURIComponent(username)}>`;
+  }
+
   async sendPasswordLink(email: string, token: string): Promise<void> {
     const client =
       this.config.get<string>('CLIENT_URL') ?? 'http://localhost:3000';
@@ -40,7 +48,7 @@ export class MailService {
   /** Plain text only, so nothing in it can turn into markup. */
   async send(to: string, subject: string, text: string): Promise<void> {
     await createTransport(this.config.getOrThrow<string>('SMTP_URL')).sendMail({
-      from: this.config.get<string>('MAIL_FROM') ?? 'VHS Gallery',
+      from: this.from,
       to,
       subject,
       text,

@@ -54,7 +54,11 @@ function Ledger({ members, free, canMail }: MembersDto) {
     `${name} ${email}`.toLowerCase().includes(wanted),
   );
   const opened = members.find(({ id }) => id === openedId);
-  const taken = members.reduce((sum, member) => sum + member.used, 0);
+  // What is kept on other devices takes nothing here
+  const taken = members.reduce(
+    (sum, member) => sum + (member.keeper === "Device" ? 0 : member.used),
+    0,
+  );
 
   function close() {
     setOpenedId(undefined);
@@ -119,7 +123,7 @@ function Ledger({ members, free, canMail }: MembersDto) {
 }
 
 function Row({ member, onOpen }: { member: MemberDto; onOpen: () => void }) {
-  const { name, email, used, limit, blocked, isAdmin } = member;
+  const { name, email, used, limit, blocked, isAdmin, keeper } = member;
   const part = Math.min(1, used / limit);
   return (
     <li className={blocked ? "blocked" : undefined}>
@@ -132,6 +136,7 @@ function Row({ member, onOpen }: { member: MemberDto; onOpen: () => void }) {
         <span className="space">
           <span>
             {size(used)} of {size(limit)}
+            {keeper === "Device" && ", own device"}
           </span>
           <span className={part > 0.9 ? "meter full" : "meter"}>
             <i style={{ width: `${part * 100}%` }} />

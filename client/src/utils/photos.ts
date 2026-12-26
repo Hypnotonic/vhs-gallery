@@ -1,6 +1,9 @@
 import type { Look } from "@/api/generated/model";
 
 const MAX_MB = 25;
+/** The longer side of what the site shows; the same as on the server. */
+const SCREEN = 1800;
+const THUMB = 480;
 export const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 export const PHOTO_RULE = `We take JPG, PNG and WebP photos up to ${MAX_MB} MB.`;
 
@@ -11,7 +14,7 @@ export interface NewPhoto {
   look: Look;
 }
 
-export async function openPhoto(file: File): Promise<HTMLImageElement> {
+export async function openPhoto(file: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -45,14 +48,28 @@ export async function readPhotos(files: File[], look: Look) {
 /** The photo with its look as a file, or nothing if the original will do. */
 export async function stylePhoto({ file, look }: NewPhoto) {
   if (look === "Original") return undefined;
-  const canvas = applyLook(await openPhoto(file), look, 1800);
-  return new Promise<Blob>((resolve, reject) =>
+  return toJpeg(applyLook(await openPhoto(file), look, SCREEN), 0.9);
+}
+
+export const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
+  new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Empty photo"))),
       "image/jpeg",
-      0.9,
+      quality,
     ),
   );
+
+/** What the server makes of an upload, for photos that stay on the device. */
+export async function makeVersions(original: Blob, styled?: Blob) {
+  const scale = async (photo: Blob, side: number, quality: number) =>
+    toJpeg(applyLook(await openPhoto(photo), "Original", side), quality);
+  return {
+    original,
+    clean: await scale(original, SCREEN, 0.88),
+    thumb: await scale(styled ?? original, THUMB, 0.8),
+    ...(styled ? { view: styled } : {}),
+  };
 }
 
 /**

@@ -1,7 +1,8 @@
 import type { Ref } from "react";
 import type { TapeDto } from "@/api/generated/model";
 import { plural, yearOf } from "@/utils/format";
-import { hasSleeve } from "@/utils/tapes";
+import { SpineArt } from "@/components/ui/sleeve-art";
+import { SpineLabel } from "./spine-label";
 import { useFileDrop } from "./use-file-drop";
 
 interface SpineProps {
@@ -18,7 +19,7 @@ function Spine({ tape, selected, fresh, onSelect, onFiles }: SpineProps) {
   const hasMusic = tape.songs.length > 0;
   const classes = [
     "spine",
-    hasSleeve(tape) && "sleeve",
+    tape.sleeve !== "Cassette" && "sleeve",
     fresh && "fresh",
     drop.over && "drop",
   ];
@@ -34,13 +35,12 @@ function Spine({ tape, selected, fresh, onSelect, onFiles }: SpineProps) {
       onClick={onSelect}
       {...drop.handlers}
     >
-      <span className="label">
-        <b className={tape.name.length > 14 ? "long" : undefined}>
-          {tape.name}
-        </b>
-        {hasMusic && <i className="note">♪</i>}
-        <small>{yearOf(tape.date)}</small>
-      </span>
+      <SpineArt sleeve={tape.sleeve} />
+      <SpineLabel
+        name={tape.name}
+        year={yearOf(tape.date)}
+        hasMusic={hasMusic}
+      />
     </button>
   );
 }

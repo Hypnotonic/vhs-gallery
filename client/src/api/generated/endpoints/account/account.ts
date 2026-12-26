@@ -26,6 +26,7 @@ import type {
 import type {
   AccountDto,
   ChangePasswordDto,
+  ChooseKeeperDto,
   ErrorDto,
   UpdateAccountDto
 } from '../../model';
@@ -315,6 +316,77 @@ export const useAccountRemove = <TError = ErrorType<ErrorDto>,
         TContext
       > => {
       return useMutation(getAccountRemoveMutationOptions(options), queryClient);
+    }
+    export const getAccountChooseKeeperUrl = () => {
+
+
+
+
+  return `/account/keeper`
+}
+
+/**
+ * @summary Choose where files are kept, once and for all
+ */
+export const accountChooseKeeper = async (chooseKeeperDto: ChooseKeeperDto, options?: Parameters<typeof fetcher>[1]): Promise<AccountDto> => {
+
+  return fetcher<AccountDto>(getAccountChooseKeeperUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(chooseKeeperDto)
+  }
+);}
+
+
+
+
+
+export const getAccountChooseKeeperMutationKey = () => ['accountChooseKeeper'] as const;
+
+export const getAccountChooseKeeperMutationOptions = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountChooseKeeper>>, TError,AccountChooseKeeperMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountChooseKeeper>>, TError,AccountChooseKeeperMutationVariables, TContext> => {
+
+const mutationKey = getAccountChooseKeeperMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountChooseKeeper>>, AccountChooseKeeperMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountChooseKeeper(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountChooseKeeperMutationResult = NonNullable<Awaited<ReturnType<typeof accountChooseKeeper>>>
+    export type AccountChooseKeeperMutationBody = ChooseKeeperDto
+    export type AccountChooseKeeperMutationError = ErrorType<ErrorDto>
+    export type AccountChooseKeeperMutationVariables = {data: ChooseKeeperDto}
+
+    /** @summary Choose where files are kept, once and for all */
+export const useAccountChooseKeeper = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountChooseKeeper>>, TError,AccountChooseKeeperMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountChooseKeeper>>,
+        TError,
+        AccountChooseKeeperMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountChooseKeeperMutationOptions(options), queryClient);
     }
     export const getAccountChangePasswordUrl = () => {
 

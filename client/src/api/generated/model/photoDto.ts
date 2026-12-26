@@ -9,4 +9,6 @@ import type { Look } from './look';
 export interface PhotoDto {
   id: string;
   look: Look;
+  /** The files are on the device of the owner */
+  local: boolean;
 }

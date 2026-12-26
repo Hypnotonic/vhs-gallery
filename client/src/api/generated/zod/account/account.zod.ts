@@ -21,6 +21,13 @@ export const AccountUpdateBody = zod.object({
 })
 
 /**
+ * @summary Choose where files are kept, once and for all
+ */
+export const AccountChooseKeeperBody = zod.object({
+  "keeper": zod.enum(['Server', 'Device']).describe('Where the files are kept; nothing until it is chosen')
+})
+
+/**
  * @summary Change the password and log out other devices
  */
 export const accountChangePasswordBodyPasswordMin = 8;

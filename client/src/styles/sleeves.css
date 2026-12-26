@@ -1,0 +1,177 @@
+.app {
+  /* ---------- printed boxes: the art is in components/ui/sleeve-art.tsx ---------- */
+  .spine.sleeve {
+    padding: 62px 15px 36px;
+    background: var(--c);
+    overflow: hidden;
+  }
+  .art {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .spine .art.end {
+    display: none;
+  }
+  /* cardboard is round at the edges and worn at the corners */
+  .spine.sleeve::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.34),
+      transparent 16%,
+      rgba(255, 255, 255, 0.13) 42%,
+      transparent 68%,
+      rgba(0, 0, 0, 0.32)
+    );
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 240, 210, 0.14),
+      inset 0 0 9px rgba(20, 10, 5, 0.4);
+    pointer-events: none;
+  }
+  .spine.sleeve .label {
+    position: relative;
+    border: 0;
+    border-radius: 1px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  .spine.sleeve b {
+    padding-top: 8px;
+    font-size: 17px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .spine.sleeve b.long {
+    font-size: 14px;
+  }
+
+  /* the list of boxes in the editor */
+  .choice.boxes {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .choice.boxes span {
+    position: relative;
+    height: 74px;
+    padding: 0;
+    border-color: var(--ink);
+    overflow: hidden;
+  }
+  .choice.boxes span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.25),
+      transparent 25% 75%,
+      rgba(0, 0, 0, 0.25)
+    );
+  }
+  .choice.boxes input:checked + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .choice.boxes input:focus-visible + span {
+    outline: 3px solid #13716d;
+    outline-offset: 2px;
+  }
+  .choice.inks {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .choice.inks span {
+    height: 34px;
+    padding: 0;
+    border-color: var(--ink);
+    background: var(--c) !important;
+  }
+  .choice.inks input:checked + span {
+    box-shadow: inset 0 0 0 3px #e2d9c5;
+    border: 2px solid var(--ink);
+  }
+  .picked {
+    font-weight: 400;
+  }
+
+  /* the editor shows the tape and its place on the shelf */
+  .pair {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 26px;
+    padding: 0 20px;
+  }
+  .pair .tape {
+    margin: 0;
+  }
+  .pair .spine {
+    flex: none;
+    zoom: 0.72;
+    transform: none;
+  }
+}
+@media (max-width: 600px) {
+  .app {
+    /* the tapes lie, so the box is turned on its side */
+    .spine.sleeve {
+      container-type: inline-size;
+      padding: 7px 34px 7px 70px;
+    }
+    .spine .art {
+      /* cqw is without the padding */
+      --long: calc(100cqw + 104px);
+      --part: max(196px, var(--long) * 0.58);
+      inset: 100% auto auto 0;
+      width: 56px;
+      height: var(--part);
+      transform: rotate(-90deg);
+      transform-origin: 0 0;
+    }
+    .spine .art.end {
+      display: block;
+      left: calc(var(--long) - var(--part));
+      clip-path: inset(25% 0 0);
+    }
+    .spine.sleeve::after {
+      background: linear-gradient(
+        rgba(255, 255, 255, 0.12),
+        transparent 40%,
+        rgba(0, 0, 0, 0.26)
+      );
+    }
+    .spine.sleeve b {
+      padding: 0 12px;
+      font-size: 19px;
+      white-space: nowrap;
+    }
+    .spine.sleeve b.long {
+      font-size: 15px;
+    }
+    .spine.sleeve small {
+      padding-right: 10px;
+    }
+    .choice.boxes,
+    .choice.inks {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .choice.inks span {
+      height: 44px;
+    }
+    /* on a phone the shelf shows only this side */
+    .pair .tape {
+      display: none;
+    }
+    .pair .spine {
+      zoom: 1;
+    }
+  }
+}

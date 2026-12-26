@@ -14,7 +14,7 @@
     gap: 26px;
     padding-top: 14px;
   }
-  .links:last-child {
+  .nav-pill + .links {
     justify-content: flex-end;
   }
   .links a {

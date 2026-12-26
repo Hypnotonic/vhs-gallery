@@ -33,7 +33,7 @@ services:
     environment:
       DATABASE_URL: postgresql://vhs_user:${POSTGRES_PASSWORD:?letters and digits}@postgres:5432/vhs_gallery
       CLIENT_URL: https://${SITE_DOMAIN}
-      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-10}
+      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-5}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-VHS Gallery}
       NODE_OPTIONS: --max-old-space-size=256

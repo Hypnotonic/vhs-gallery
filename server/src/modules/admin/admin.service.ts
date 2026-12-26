@@ -45,7 +45,7 @@ export class AdminService {
       free,
       canMail: this.mail.ready,
       members: users.map((user) => {
-        const { id, name, email, createdAt, isAdmin, blockedAt } = user;
+        const { id, name, email, createdAt, isAdmin, blockedAt, keeper } = user;
         const item = byUser.get(id);
         return {
           id,
@@ -54,6 +54,7 @@ export class AdminService {
           createdAt,
           isAdmin,
           blocked: !!blockedAt,
+          keeper,
           tapes: item?.tapes ?? 0,
           photos: item?.photos ?? 0,
           songs: item?.songs ?? 0,

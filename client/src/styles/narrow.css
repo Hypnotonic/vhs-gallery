@@ -73,8 +73,7 @@
       margin-top: 3px;
       display: block;
     }
-    .spine,
-    .spine.sleeve {
+    .spine {
       width: 100%;
       height: 56px;
       padding: 7px 12px;
@@ -86,22 +85,6 @@
       border-top: 0;
       border-left: 12px solid var(--c);
       padding-right: 12px;
-    }
-    .spine.sleeve {
-      background:
-        linear-gradient(
-          rgba(255, 255, 255, 0.14),
-          transparent 40%,
-          rgba(0, 0, 0, 0.2)
-        ),
-        var(--c);
-    }
-    .spine.sleeve .label {
-      padding-right: 0;
-      border-left: 0;
-    }
-    .spine.sleeve .label::before {
-      display: none;
     }
     .spine b {
       writing-mode: horizontal-tb;

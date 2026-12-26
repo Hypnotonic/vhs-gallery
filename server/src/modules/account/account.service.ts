@@ -3,7 +3,11 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { Prisma, type User } from '../../../generated/prisma/client';
+import {
+  Prisma,
+  type Keeper,
+  type User,
+} from '../../../generated/prisma/client';
 import { Attempts } from '../../common/attempts';
 import { checkPassword, hashPassword } from '../../common/secrets';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -22,9 +26,10 @@ export class AccountService {
   ) {}
 
   async find(user: User): Promise<AccountDto> {
-    const { id, name, email, look } = user;
+    const { id, name, email, look, keeper } = user;
     const used = await this.space.used(id);
-    return { name, email, look, used, limit: this.space.limitOf(user) };
+    const limit = this.space.limitOf(user);
+    return { id, name, email, look, keeper, used, limit };
   }
 
   async update({ id }: User, data: UpdateAccountDto): Promise<AccountDto> {
@@ -40,6 +45,18 @@ export class AccountService {
       }
       throw error;
     }
+  }
+
+  /** Only the first choice counts, also when two arrive together. */
+  async chooseKeeper(user: User, keeper: Keeper): Promise<AccountDto> {
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: user.id, keeper: null },
+      data: { keeper },
+    });
+    if (!count) {
+      throw new ConflictException('This has been chosen already.');
+    }
+    return this.find({ ...user, keeper });
   }
 
   /** The other devices have to log in again. */

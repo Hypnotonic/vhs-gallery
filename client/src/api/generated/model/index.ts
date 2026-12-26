@@ -7,13 +7,17 @@
 
 export * from './accountDto';
 export * from './changePasswordDto';
+export * from './chooseKeeperDto';
 export * from './color';
 export * from './createTapeDto';
 export * from './errorDto';
 export * from './forgotDto';
 export * from './genre';
 export * from './healthDto';
+export * from './keeper';
 export * from './letterDto';
+export * from './localPhotoDto';
+export * from './localSongDto';
 export * from './loginDto';
 export * from './look';
 export * from './memberDto';
@@ -25,6 +29,7 @@ export * from './playlistSongDto';
 export * from './registerDto';
 export * from './resetDto';
 export * from './sessionDto';
+export * from './sleeve';
 export * from './songDto';
 export * from './tapeDto';
 export * from './updateAccountDto';

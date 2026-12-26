@@ -1,3 +1,4 @@
+import { DeviceError } from "@/utils/device";
 import { isPrivate, loginPath } from "@/utils/routes";
 
 export class ApiError extends Error {
@@ -45,6 +46,7 @@ export const isLoggedOut = (error: unknown) =>
 
 /** What to tell the person about a failed request. */
 export function explain(error: unknown): string {
+  if (error instanceof DeviceError) return error.message;
   if (!(error instanceof ApiError)) {
     return "Can’t reach the server. Check your connection and try again.";
   }

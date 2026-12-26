@@ -1,8 +1,9 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Film, LibraryBig, Pause, Play, Shield, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { useAuthSession } from "@/api/generated/endpoints";
 import { currentSong, pauseMusic, playMusic, usePlayer } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
@@ -12,6 +13,12 @@ export function MainNav() {
   const { data: session } = useAuthSession();
   const link = (href: string, text: string) => (
     <Link href={href} aria-current={pathname === href ? "page" : undefined}>
+      {text}
+    </Link>
+  );
+  const tab = (href: string, text: string, icon: ReactNode) => (
+    <Link href={href} aria-current={pathname === href ? "page" : undefined}>
+      {icon}
       {text}
     </Link>
   );
@@ -28,6 +35,13 @@ export function MainNav() {
         <MusicSwitch />
         {session?.isAdmin && link("/admin", "Admin")}
         {link("/account", "Account")}
+      </div>
+      {/* Phones show this one instead, where the thumb is */}
+      <div className="tabs">
+        {tab("/shelf", "Shelf", <LibraryBig />)}
+        {tab("/timeline", "Timeline", <Film />)}
+        {session?.isAdmin && tab("/admin", "Admin", <Shield />)}
+        {tab("/account", "Account", <UserRound />)}
       </div>
     </nav>
   );

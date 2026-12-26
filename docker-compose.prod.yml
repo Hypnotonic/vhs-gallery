@@ -23,7 +23,7 @@ services:
       # Address of the site, for links in emails
       CLIENT_URL: ${CLIENT_URL:?for example https://vhs.example.com}
       # For each person
-      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-10}
+      STORAGE_LIMIT_GB: ${STORAGE_LIMIT_GB:-5}
       # Without it nobody can restore a forgotten password
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-VHS Gallery}

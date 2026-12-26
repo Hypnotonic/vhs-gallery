@@ -12,7 +12,7 @@ enum Genre {
   Trip
   Party
   Home
-  Random
+  Other
 }
 
 /// How a photo was recorded. The untouched photo is always kept as well.
@@ -20,6 +20,27 @@ enum Look {
   Original
   HomeVideo
   WornTape
+}
+
+/// What a tape looks like on the shelf: a bare cassette or a printed sleeve.
+enum Sleeve {
+  Cassette
+  Blank
+  Stripes
+  Rainbow
+  Sunset
+  Bars
+  Shapes
+  Static
+  Fade
+  Rental
+}
+
+/// Where somebody keeps the files of photos and songs.
+enum Keeper {
+  Server
+  /// In the browser of one device; here is only what they are called
+  Device
 }
 
 model User {
@@ -37,6 +58,8 @@ model User {
   blockedAt    DateTime?
   /// Gigabytes for this person instead of STORAGE_LIMIT_GB
   limitGb      Int?
+  /// Chosen once, before the first photo
+  keeper       Keeper?
 
   sessions Session[]
   resets   PasswordReset[]
@@ -73,6 +96,7 @@ model Tape {
   genre     Genre
   date      DateTime  @db.Date
   color     String
+  sleeve    Sleeve    @default(Cassette)
   shuffle   Boolean   @default(false)
   createdAt DateTime  @default(now())
   deletedAt DateTime?
@@ -94,6 +118,8 @@ model Photo {
   type      String
   /// All stored versions together, in bytes
   size      Int
+  /// The files are on the device of the owner
+  local     Boolean   @default(false)
   createdAt DateTime  @default(now())
   deletedAt DateTime?
 
@@ -115,6 +141,8 @@ model Song {
   start     Float     @default(0)
   /// Loudness over the song, for the picture of the sound
   peaks     Float[]
+  /// The file is on the device of the owner
+  local     Boolean   @default(false)
   createdAt DateTime  @default(now())
   deletedAt DateTime?
 

@@ -5,12 +5,19 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { Keeper } from '../../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SpaceService } from '../../storage/space.service';
 import { StorageService } from '../../storage/storage.service';
 import { TapeDto } from '../tapes/tapes.dto';
 import { TapesService } from '../tapes/tapes.service';
-import { PlaylistDto, SongDto, UploadSongDto } from './songs.dto';
+import {
+  LocalSongDto,
+  MUSIC,
+  PlaylistDto,
+  SongDto,
+  UploadSongDto,
+} from './songs.dto';
 
 @Injectable()
 export class SongsService {
@@ -29,10 +36,10 @@ export class SongsService {
     file?: Express.Multer.File,
   ): Promise<SongDto> {
     await this.tapes.ensure(userId, tapeId);
-    if (!file || !/^audio\/[\w.+-]+$/.test(file.mimetype)) {
+    if (!file || !MUSIC.test(file.mimetype)) {
       throw new BadRequestException('This does not open as music.');
     }
-    await this.space.ensure(userId, file.size);
+    await this.space.ensure(userId, file.size, Keeper.Server);
     const id = randomUUID();
     try {
       await this.storage.save(`songs/${id}`, file.buffer);
@@ -52,7 +59,22 @@ export class SongsService {
       await this.storage.remove(`songs/${id}`);
       throw error;
     }
-    return { id, name, duration, peaks, start: 0 };
+    return { id, name, duration, peaks, start: 0, local: false };
+  }
+
+  /** The same for a file that the device has saved already. */
+  async addLocal(
+    userId: string,
+    tapeId: string,
+    dto: LocalSongDto,
+  ): Promise<SongDto> {
+    await this.tapes.ensure(userId, tapeId);
+    await this.space.ensure(userId, dto.size, Keeper.Device);
+    await this.prisma.song.create({
+      data: { ...dto, tapeId, local: true, deletedAt: new Date() },
+    });
+    const { id, name, duration, peaks } = dto;
+    return { id, name, duration, peaks, start: 0, local: true };
   }
 
   /** The list replaces the old one; songs that are not on it are deleted. */

@@ -1,0 +1,96 @@
+.app {
+  /* ---------- where the files are kept ---------- */
+  .keeper {
+    width: min(620px, 100% - 28px);
+  }
+  .keeper form > p {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .keeper fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+    border: 0;
+    padding: 0;
+  }
+  .keeper label {
+    position: relative;
+    display: flex;
+    margin: 0;
+  }
+  .keeper input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .keeper label > span {
+    flex: 1;
+    padding: 18px 16px;
+    border: 1px solid #6b6254;
+    border-radius: 3px;
+  }
+  .keeper svg {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 10px;
+  }
+  .keeper b {
+    display: block;
+    font-size: 16px;
+  }
+  .keeper .points > span {
+    display: block;
+    margin-top: 9px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .keeper input:checked + span {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .keeper input:focus-visible + span {
+    outline: 3px solid #13716d;
+    outline-offset: 2px;
+  }
+  .keeper input:disabled {
+    cursor: default;
+  }
+  .keeper input:disabled + span {
+    opacity: 0.55;
+  }
+  @media (max-width: 600px) {
+    .keeper fieldset {
+      grid-template-columns: 1fr;
+    }
+    .keeper label > span {
+      padding: 14px;
+    }
+    .keeper svg {
+      float: left;
+      margin: 0 12px 0 0;
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  /* a photo that is not on this device */
+  .elsewhere {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: #1d1916;
+    color: #cdbfa9;
+    font-family: var(--osd);
+    font-size: 26px;
+    text-align: center;
+  }
+}

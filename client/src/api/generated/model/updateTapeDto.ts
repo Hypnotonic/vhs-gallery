@@ -6,6 +6,7 @@
  */
 import type { Color } from './color';
 import type { Genre } from './genre';
+import type { Sleeve } from './sleeve';
 
 export interface UpdateTapeDto {
   /** @maxLength 28 */
@@ -13,4 +14,5 @@ export interface UpdateTapeDto {
   genre?: Genre;
   date?: string;
   color?: Color;
+  sleeve?: Sleeve;
 }

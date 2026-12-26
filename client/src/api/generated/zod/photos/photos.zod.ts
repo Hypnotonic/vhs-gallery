@@ -17,6 +17,16 @@ export const PhotosAddBody = zod.object({
 })
 
 /**
+ * @summary Record a photo whose files stay on the device
+ */
+export const PhotosAddLocalBody = zod.object({
+  "id": zod.uuid().describe('The name of the files there'),
+  "look": zod.enum(['Original', 'HomeVideo', 'WornTape']),
+  "type": zod.string(),
+  "size": zod.number().describe('All stored versions together, in bytes')
+})
+
+/**
  * @summary Move to another place or another tape
  */
 export const PhotosMoveBody = zod.object({

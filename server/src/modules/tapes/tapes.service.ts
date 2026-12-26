@@ -7,12 +7,19 @@ const CONTENT = {
   photos: {
     where: { deletedAt: null },
     orderBy: { position: 'asc' },
-    select: { id: true, look: true },
+    select: { id: true, look: true, local: true },
   },
   songs: {
     where: { deletedAt: null },
     orderBy: { position: 'asc' },
-    select: { id: true, name: true, duration: true, start: true, peaks: true },
+    select: {
+      id: true,
+      name: true,
+      duration: true,
+      start: true,
+      peaks: true,
+      local: true,
+    },
   },
 } satisfies Prisma.TapeInclude;
 
@@ -24,6 +31,7 @@ const view = (tape: FullTape): TapeDto => ({
   genre: tape.genre,
   date: tape.date.toISOString().slice(0, 10),
   color: tape.color,
+  sleeve: tape.sleeve,
   shuffle: tape.shuffle,
   photos: tape.photos,
   songs: tape.songs,
@@ -50,9 +58,9 @@ export class TapesService {
   }
 
   async create(userId: string, dto: CreateTapeDto): Promise<TapeDto> {
-    const { name, genre, color, date } = dto;
+    const { name, genre, color, sleeve, date } = dto;
     const tape = await this.prisma.tape.create({
-      data: { userId, name, genre, color, date: new Date(date) },
+      data: { userId, name, genre, color, sleeve, date: new Date(date) },
       include: CONTENT,
     });
     return view(tape);

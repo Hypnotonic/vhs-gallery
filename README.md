@@ -62,7 +62,7 @@ deploys it from GitHub:
 | `CLIENT_URL`        | yes      | Address of the site, for links in emails        |
 | `SMTP_URL`          | no       | Without it a forgotten password stays forgotten |
 | `MAIL_FROM`         | no       | Who the emails are from                         |
-| `STORAGE_LIMIT_GB`  | no       | Space for each person, 10 by default            |
+| `STORAGE_LIMIT_GB`  | no       | Space for each person, 5 by default             |
 
 The database and the files live in the volumes `postgres_data` and `storage`.
 Back up both, somewhere else than on the same server:
@@ -82,6 +82,9 @@ Cloud has, so `deploy/oracle/` does without them:
 - `update.sh` on the server fetches them every few minutes and restarts the site.
 - Settings are in `deploy/oracle/.env` on the server: `SITE_DOMAIN`,
   `POSTGRES_PASSWORD` and the optional ones from the table above.
+- `mail.sh` on the server sets up emails through a Gmail address with an
+  [app password](https://myaccount.google.com/apppasswords). It sends a test
+  letter before saving anything.
 
 ## Administrators
 
@@ -101,6 +104,11 @@ node dist/src/admin anna@example.com           # in the production container
 
 - Photos and songs are kept in `server/storage/`, not in the database. Back up
   both. The folder and the limit per person are set in `server/.env`.
+- Everyone chooses once where their photos and songs are kept: on the server or
+  in the browser of their device (IndexedDB). The database has a record either
+  way, and the limit is the same. Files on a device are only in that browser:
+  other devices show the tapes without pictures, and clearing the data of the
+  site erases them for good.
 - Without `SMTP_URL` no emails are sent: in development the link for a new
   password is written to the server log.
 - Deleted tapes, photos and songs can be brought back for an hour, then their

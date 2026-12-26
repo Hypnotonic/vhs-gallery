@@ -1,10 +1,6 @@
-import type { PhotoDto, TapeDto } from "@/api/generated/model";
-import { useViewerPrefs } from "@/stores/viewer";
-import { photoUrl } from "@/utils/tapes";
+import type { TapeDto } from "@/api/generated/model";
 
 interface Props {
-  tape: TapeDto;
-  photo: PhotoDto;
   index: number;
   others: TapeDto[];
   onCover: () => void;
@@ -14,10 +10,7 @@ interface Props {
 
 /** What can be done with the photo on the television. */
 export function PhotoActions(props: Props) {
-  const { tape, photo, index, others } = props;
-  const clean = useViewerPrefs((state) => state.clean);
-  // What is on the screen is what is saved; without a look, the original file
-  const original = clean || photo.look === "Original";
+  const { index, others } = props;
   return (
     <>
       <button type="button" disabled={index === 0} onClick={props.onCover}>
@@ -39,13 +32,6 @@ export function PhotoActions(props: Props) {
           </option>
         ))}
       </select>
-      <a
-        href={photoUrl(photo.id, original ? "original" : "view")}
-        // The extension comes from the type of the file
-        download={`${tape.name} ${index + 1}`}
-      >
-        Save a copy
-      </a>
       <button type="button" onClick={props.onDelete}>
         Delete photo
       </button>

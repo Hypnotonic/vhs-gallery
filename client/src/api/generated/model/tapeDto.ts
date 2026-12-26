@@ -7,6 +7,7 @@
 import type { Color } from './color';
 import type { Genre } from './genre';
 import type { PhotoDto } from './photoDto';
+import type { Sleeve } from './sleeve';
 import type { SongDto } from './songDto';
 
 export interface TapeDto {
@@ -15,6 +16,7 @@ export interface TapeDto {
   genre: Genre;
   date: string;
   color: Color;
+  sleeve: Sleeve;
   /** Play the songs in a random order */
   shuffle: boolean;
   /** The first one is the cover */

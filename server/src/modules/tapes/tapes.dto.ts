@@ -1,12 +1,23 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsEnum, IsIn, IsISO8601, Matches } from 'class-validator';
-import { Genre } from '../../../generated/prisma/client';
+import { Genre, Sleeve } from '../../../generated/prisma/client';
 import { Text } from '../../common/fields';
 import { PhotoDto } from '../photos/photos.dto';
 import { SongDto } from '../songs/songs.dto';
 
-/** The colors of the stickers: orange, teal, red, yellow, blue. */
-export const COLORS = ['#F0954D', '#2BAFAA', '#E4432B', '#F5C542', '#7F9CCB'];
+/** Printing inks of old tape boxes; their names are in the client. */
+export const COLORS = [
+  '#F0954D',
+  '#2BAFAA',
+  '#E4432B',
+  '#F5C542',
+  '#7F9CCB',
+  '#D23C77',
+  '#7A4FA3',
+  '#2F56A6',
+  '#5E9A48',
+  '#8C8478',
+];
 
 export class TapeDto {
   @ApiProperty({ format: 'uuid' })
@@ -23,6 +34,9 @@ export class TapeDto {
 
   @ApiProperty({ enum: COLORS, enumName: 'Color' })
   color!: string;
+
+  @ApiProperty({ enum: Sleeve, enumName: 'Sleeve' })
+  sleeve!: Sleeve;
 
   @ApiProperty({ description: 'Play the songs in a random order' })
   shuffle!: boolean;
@@ -50,6 +64,10 @@ export class CreateTapeDto {
   @ApiProperty({ enum: COLORS, enumName: 'Color' })
   @IsIn(COLORS)
   color!: string;
+
+  @ApiProperty({ enum: Sleeve, enumName: 'Sleeve' })
+  @IsEnum(Sleeve)
+  sleeve!: Sleeve;
 }
 
 export class UpdateTapeDto extends PartialType(CreateTapeDto) {}

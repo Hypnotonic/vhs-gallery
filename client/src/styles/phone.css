@@ -1,0 +1,141 @@
+.app {
+  .tabs {
+    display: none;
+  }
+  /* what is saved is the main thing here */
+  .acts .save {
+    color: var(--yellow);
+  }
+
+  /* ---------- phones: everything within reach of a thumb ---------- */
+  @media (max-width: 600px) {
+    --tabs: calc(60px + env(safe-area-inset-bottom));
+
+    nav .links a {
+      display: none;
+    }
+    .music-switch {
+      position: static;
+      max-width: 118px;
+    }
+    nav:has(.music-switch) {
+      margin-bottom: 0;
+    }
+    .tabs {
+      position: fixed;
+      z-index: 20;
+      inset: auto 0 0;
+      height: var(--tabs);
+      padding-bottom: env(safe-area-inset-bottom);
+      display: flex;
+      background: #17100d;
+      border-top: 1px solid #4d3a2e;
+    }
+    .tabs a {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-top: 3px solid transparent;
+      color: var(--soft);
+      font-size: 12px;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabs a[aria-current] {
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+    .tabs svg {
+      width: 22px;
+      height: 22px;
+    }
+    main {
+      padding-bottom: calc(var(--tabs) + 40px);
+    }
+    > .toast {
+      bottom: calc(var(--tabs) + 14px);
+    }
+
+    /* genres in one line that slides */
+    .filters {
+      flex-wrap: nowrap;
+      margin-inline: -18px;
+      padding: 4px 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filters button {
+      flex: none;
+      min-height: 44px;
+      padding-inline: 16px;
+    }
+    .minor button,
+    .track-row .cancel,
+    dialog .cancel {
+      min-height: 44px;
+    }
+    .choice:not(.boxes, .inks) span {
+      padding: 12px 14px;
+    }
+
+    /* the button that finishes a long form is always in sight */
+    dialog .insert {
+      overflow: clip;
+    }
+    dialog form > .actions,
+    dialog .body > .actions,
+    dialog .body > div > .actions {
+      position: sticky;
+      z-index: 2;
+      bottom: 0;
+      margin: 18px -20px 0;
+      padding: 12px 20px;
+      background: #e2d9c5;
+      box-shadow: 0 -1px 0 #b9ab90;
+    }
+    dialog:not(.viewer) form,
+    dialog:not(.viewer) .body {
+      padding-bottom: 0;
+    }
+
+    /* the television: big keys under the photo */
+    .under {
+      width: calc(100% - 28px);
+      gap: 14px;
+    }
+    .acts {
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .acts > *,
+    .acts select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #5d4b3f;
+      border-radius: 3px;
+      background: rgba(20, 13, 10, 0.55);
+      text-align: center;
+      text-decoration: none;
+    }
+    .acts > :last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+    .acts .save {
+      grid-column: 1 / -1;
+      border-color: var(--yellow);
+      background: var(--yellow);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .stage {
+      padding-block: calc(14px + env(safe-area-inset-top))
+        calc(14px + env(safe-area-inset-bottom));
+    }
+  }
+}

@@ -18,7 +18,12 @@ import {
 import type { User } from '../../../generated/prisma/client';
 import { ApiErrors, ErrorDto } from '../../common/api-docs';
 import { CurrentUser, type AuthRequest } from '../../common/auth';
-import { AccountDto, ChangePasswordDto, UpdateAccountDto } from './account.dto';
+import {
+  AccountDto,
+  ChangePasswordDto,
+  ChooseKeeperDto,
+  UpdateAccountDto,
+} from './account.dto';
 import { AccountService } from './account.service';
 
 @ApiTags('account')
@@ -43,6 +48,18 @@ export class AccountController {
     @Body() dto: UpdateAccountDto,
   ): Promise<AccountDto> {
     return this.account.update(user, dto);
+  }
+
+  @Post('keeper')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Choose where files are kept, once and for all' })
+  @ApiOkResponse({ type: AccountDto })
+  @ApiErrors(400, 401, 409)
+  chooseKeeper(
+    @CurrentUser() user: User,
+    @Body() { keeper }: ChooseKeeperDto,
+  ): Promise<AccountDto> {
+    return this.account.chooseKeeper(user, keeper);
   }
 
   @Post('password')

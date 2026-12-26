@@ -385,9 +385,10 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: "l lcd r" "slide slide slide" "keys keys keys";
       column-gap: 16px;
+      margin-top: 16px;
     }
     .spool {
-      width: 84px;
+      width: 66px;
     }
     .spool i {
       border-width: 3px;
@@ -404,7 +405,16 @@
       max-width: 100%;
     }
     .slide {
-      padding-top: 16px;
+      padding-top: 4px;
+    }
+    .slide input,
+    .years,
+    .years button {
+      height: 44px;
+      min-width: 44px;
+    }
+    .drive {
+      margin-top: 0;
     }
     .drive button {
       flex: 1;

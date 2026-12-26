@@ -1,5 +1,6 @@
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import type { TapeDto } from "@/api/generated/model";
+import { useSongFile } from "@/hooks/use-file";
 import { SeekBar } from "@/components/ui/seek-bar";
 import {
   currentSong,
@@ -26,6 +27,8 @@ export function TapePlayer({ tape }: { tape: TapeDto }) {
   const on = inside && player.playing && allowed;
   // Shuffled songs get their order with the first Play
   const song = inside ? currentSong(player) : shuffle ? undefined : songs[0];
+  // Found in advance: phones play only what starts right with the touch
+  useSongFile(song);
   const number = inside ? player.turn + 1 : 1;
 
   function play(turn?: () => void) {

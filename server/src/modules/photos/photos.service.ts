@@ -5,13 +5,13 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { Look, type Prisma } from '../../../generated/prisma/client';
+import { Keeper, Look, type Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SpaceService } from '../../storage/space.service';
 import { StorageService } from '../../storage/storage.service';
 import { TapesService } from '../tapes/tapes.service';
 import { imageType, versions } from './images';
-import { MovePhotoDto, PhotoDto } from './photos.dto';
+import { LocalPhotoDto, MovePhotoDto, PhotoDto } from './photos.dto';
 
 export type Version = 'original' | 'view' | 'clean' | 'thumb';
 
@@ -47,25 +47,31 @@ export class PhotosService {
     const { clean, view, thumb } = await versions(original, styled);
     const files = { original, clean, thumb, ...(view ? { view } : {}) };
     const size = Object.values(files).reduce((sum, x) => sum + x.length, 0);
-    await this.space.ensure(userId, size);
+    await this.space.ensure(userId, size, Keeper.Server);
 
     const id = randomUUID();
     try {
       for (const [version, data] of Object.entries(files)) {
         await this.storage.save(`photos/${id}/${version}`, data);
       }
-      await this.prisma.$transaction(async (tx) => {
-        await this.lock(tx, [tapeId]);
-        const position = await tx.photo.count({ where: { tapeId, ...LIVE } });
-        await tx.photo.create({
-          data: { id, tapeId, position, look, type, size },
-        });
-      });
+      await this.append({ id, tapeId, look, type, size });
     } catch (error) {
       await this.storage.remove(`photos/${id}`);
       throw error;
     }
-    return { id, look };
+    return { id, look, local: false };
+  }
+
+  /** The device has saved the files already and only tells about them. */
+  async addLocal(
+    userId: string,
+    tapeId: string,
+    dto: LocalPhotoDto,
+  ): Promise<PhotoDto> {
+    await this.tapes.ensure(userId, tapeId);
+    await this.space.ensure(userId, dto.size, Keeper.Device);
+    await this.append({ ...dto, tapeId, local: true });
+    return { id: dto.id, look: dto.look, local: true };
   }
 
   async send(
@@ -114,6 +120,16 @@ export class PhotosService {
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [tapeId]);
       await this.place(tx, id, tapeId, position);
+    });
+  }
+
+  /** At the end of the tape. */
+  private append(data: Omit<Prisma.PhotoUncheckedCreateInput, 'position'>) {
+    const { tapeId } = data;
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, [tapeId]);
+      const position = await tx.photo.count({ where: { tapeId, ...LIVE } });
+      await tx.photo.create({ data: { ...data, position } });
     });
   }
 

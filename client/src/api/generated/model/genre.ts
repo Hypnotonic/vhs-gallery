@@ -13,5 +13,5 @@ export const Genre = {
   Trip: 'Trip',
   Party: 'Party',
   Home: 'Home',
-  Random: 'Random',
+  Other: 'Other',
 } as const;

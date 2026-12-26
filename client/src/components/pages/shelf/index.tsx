@@ -23,7 +23,7 @@ import {
   type NewPhoto,
 } from "@/utils/photos";
 import { isMusic } from "@/utils/songs";
-import { COLORS, GENRES } from "@/utils/tapes";
+import { COLORS, GENRES, leastUsed, SLEEVES } from "@/utils/tapes";
 import { Cabinet } from "./cabinet";
 import { Hand } from "./hand";
 import { LabelDialog } from "./label-dialog";
@@ -192,7 +192,7 @@ export default function Shelf() {
     const next =
       rest.at(Math.min(index, rest.length - 1)) ??
       tapes?.find((item) => item !== removed);
-    actions.removeTape(removed.id);
+    actions.removeTape(removed);
     leaveFor(next?.id);
     if (tapes?.length === 1) setFilter("All");
     setSelectedId(next?.id);
@@ -262,7 +262,7 @@ export default function Shelf() {
   }
 
   async function savePlaylist(to: TapeDto, playlist: PlaylistDto) {
-    await actions.savePlaylist(to.id, playlist);
+    await actions.savePlaylist(to, playlist);
     setOpened(undefined);
     if (to.id !== tape?.id) pick(to);
     say(`Playlist saved on ${to.name}.`);
@@ -397,7 +397,8 @@ export default function Shelf() {
           tape={opened.tape}
           suggested={{
             genre: filter === "All" ? "Family" : filter,
-            color: COLOR_LIST[(tapes?.length ?? 0) % COLOR_LIST.length],
+            color: leastUsed(COLOR_LIST, tapes?.map((t) => t.color) ?? []),
+            sleeve: leastUsed(SLEEVES, tapes?.map((t) => t.sleeve) ?? []),
           }}
           onSave={saveLabel}
           onClose={() => setOpened(undefined)}
@@ -419,6 +420,7 @@ export default function Shelf() {
         <PlaylistDialog
           tape={openedTape}
           files={opened.files}
+          addSong={(song) => actions.addSong(openedTape.id, song)}
           onSave={(playlist) => savePlaylist(openedTape, playlist)}
           onClose={() => setOpened(undefined)}
         />
@@ -436,8 +438,6 @@ export default function Shelf() {
           }}
         >
           <PhotoActions
-            tape={tape}
-            photo={tape.photos[at]}
             index={at}
             others={tapes?.filter((item) => item !== tape) ?? []}
             onCover={() => makeCover(tape)}

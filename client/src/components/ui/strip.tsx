@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface Props {
   label: string;
-  photos: { id: string; src: string }[];
+  photos: { id: string; picture: ReactNode }[];
   current: number;
   onPick: (index: number) => void;
 }
@@ -34,7 +34,7 @@ export function Strip({ label, photos, current, onPick }: Props) {
             aria-pressed={index === current}
             onClick={() => onPick(index)}
           >
-            <img src={photo.src} alt="" loading="lazy" />
+            {photo.picture}
           </button>
         </li>
       ))}

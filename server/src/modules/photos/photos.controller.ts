@@ -28,7 +28,12 @@ import type { Response } from 'express';
 import type { User } from '../../../generated/prisma/client';
 import { ApiErrors } from '../../common/api-docs';
 import { CurrentUser } from '../../common/auth';
-import { MovePhotoDto, PhotoDto, UploadPhotoDto } from './photos.dto';
+import {
+  LocalPhotoDto,
+  MovePhotoDto,
+  PhotoDto,
+  UploadPhotoDto,
+} from './photos.dto';
 import { PhotosService, type Version } from './photos.service';
 
 const VERSIONS = ['original', 'view', 'clean', 'thumb'];
@@ -52,7 +57,7 @@ export class PhotosController {
   @ApiOperation({ summary: 'Record one photo at the end of the tape' })
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ type: PhotoDto })
-  @ApiErrors(400, 401, 404, 413)
+  @ApiErrors(400, 401, 404, 409, 413)
   add(
     @CurrentUser() user: User,
     @Param('tapeId', ParseUUIDPipe) tapeId: string,
@@ -67,6 +72,18 @@ export class PhotosController {
       files.original?.[0].buffer,
       files.styled?.[0].buffer,
     );
+  }
+
+  @Post('tapes/:tapeId/photos/local')
+  @ApiOperation({ summary: 'Record a photo whose files stay on the device' })
+  @ApiCreatedResponse({ type: PhotoDto })
+  @ApiErrors(400, 401, 404, 409, 413)
+  addLocal(
+    @CurrentUser() user: User,
+    @Param('tapeId', ParseUUIDPipe) tapeId: string,
+    @Body() dto: LocalPhotoDto,
+  ): Promise<PhotoDto> {
+    return this.photos.addLocal(user.id, tapeId, dto);
   }
 
   @Get('photos/:id/:version')

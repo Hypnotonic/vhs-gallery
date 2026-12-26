@@ -59,7 +59,8 @@ interface ChoiceProps<T extends string> {
   options: { value: T; text: string }[];
   value: T;
   onChange: (value: T) => void;
-  colors?: boolean;
+  /** Pictures instead of names; the class says how they stand. */
+  swatches?: { className: string; draw: (value: T) => ReactNode };
   children?: ReactNode;
 }
 
@@ -70,27 +71,36 @@ export function Choice<T extends string>({
   options,
   value,
   onChange,
-  colors,
+  swatches,
   children,
 }: ChoiceProps<T>) {
   const id = useId();
   return (
     <fieldset className="field">
-      <legend>{legend}</legend>
-      <div className={colors ? "choice colors" : "choice"}>
+      <legend>
+        {legend}
+        {swatches && (
+          <span className="picked">
+            : {options.find((option) => option.value === value)?.text}
+          </span>
+        )}
+      </legend>
+      <div className={`choice ${swatches?.className ?? ""}`}>
         {options.map((option) => (
-          <label key={option.value}>
+          <label key={option.value} title={swatches ? option.text : undefined}>
             <input
               type="radio"
               name={`${name}${id}`}
               value={option.value}
               checked={option.value === value}
-              aria-label={colors ? option.text : undefined}
+              aria-label={swatches ? option.text : undefined}
               onChange={() => onChange(option.value)}
             />
-            <span style={colors ? { "--c": option.value } : undefined}>
-              {colors ? "" : option.text}
-            </span>
+            {swatches ? (
+              swatches.draw(option.value)
+            ) : (
+              <span>{option.text}</span>
+            )}
           </label>
         ))}
       </div>

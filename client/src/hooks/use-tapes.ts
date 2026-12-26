@@ -1,29 +1,43 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   getAccountFindQueryKey,
   getTapesFindAllQueryKey,
   photosAdd,
+  photosAddLocal,
   photosMove,
   photosRemove,
   photosRestore,
+  songsAdd,
+  songsAddLocal,
   songsSavePlaylist,
   tapesCreate,
   tapesRemove,
   tapesRestore,
   tapesUpdate,
+  useAccountFind,
   useTapesFindAll,
 } from "@/api/generated/endpoints";
 import type {
+  AccountDto,
   CreateTapeDto,
   PhotoDto,
   PlaylistDto,
   TapeDto,
   UploadPhotoDto,
+  UploadSongDto,
 } from "@/api/generated/model";
-import { explain, isLoggedOut } from "@/api/fetcher";
+import { ApiError, explain, isLoggedOut } from "@/api/fetcher";
 import { updateMusic } from "@/stores/player";
 import { notify } from "@/stores/toast";
+import {
+  dropFiles,
+  emptyTrash,
+  restoreFiles,
+  saveFiles,
+  trashFiles,
+} from "@/utils/device";
+import { makeVersions } from "@/utils/photos";
 import { movePhoto, newestFirst } from "@/utils/tapes";
 
 const KEY = getTapesFindAllQueryKey();
@@ -60,6 +74,40 @@ function createActions(client: QueryClient) {
       });
   };
 
+  /** Set when the files are kept here and not on the server. */
+  const deviceOf = () => {
+    const account = client.getQueryData<AccountDto>(getAccountFindQueryKey());
+    return account?.keeper === "Device" ? account.id : undefined;
+  };
+  /** Files first: a photo on the shelf always has something to show. */
+  const keep = async <T>(
+    accountId: string,
+    versions: Record<string, Blob>,
+    draft: boolean,
+    tell: (id: string, size: number) => Promise<T>,
+  ) => {
+    const id = crypto.randomUUID();
+    await saveFiles(accountId, id, versions, draft);
+    const size = Object.values(versions).reduce((sum, x) => sum + x.size, 0);
+    try {
+      return await tell(id, size);
+    } catch (error) {
+      // Without an answer the server may still have written it down
+      if (error instanceof ApiError) await dropFiles(accountId, id);
+      throw error;
+    }
+  };
+  const trash = async (ids: string[]) => {
+    const accountId = deviceOf();
+    if (accountId) await trashFiles(accountId, ids);
+  };
+  const untrash = async (ids: string[]) => {
+    const accountId = deviceOf();
+    if (accountId) await restoreFiles(accountId, ids);
+  };
+  const filesOf = ({ photos, songs }: TapeDto) =>
+    [...photos, ...songs].map((item) => item.id);
+
   return {
     async createTape(label: CreateTapeDto) {
       const tape = await tapesCreate(label);
@@ -69,16 +117,33 @@ function createActions(client: QueryClient) {
     async updateTape(id: string, label: CreateTapeDto) {
       replace(await tapesUpdate(id, label));
     },
-    removeTape(id: string) {
+    removeTape(removed: TapeDto) {
+      const { id } = removed;
       edit((tapes) => tapes.filter((tape) => tape.id !== id));
-      send(() => tapesRemove(id));
+      send(async () => {
+        await tapesRemove(id);
+        await trash(filesOf(removed));
+      });
     },
     restoreTape(tape: TapeDto) {
       replace(tape);
-      send(() => tapesRestore(tape.id));
+      send(async () => {
+        await tapesRestore(tape.id);
+        await untrash(filesOf(tape));
+      });
     },
     async addPhoto(tapeId: string, data: UploadPhotoDto) {
-      const photo = await photosAdd(tapeId, data);
+      const accountId = deviceOf();
+      const { original, styled, look } = data;
+      const photo = accountId
+        ? await keep(
+            accountId,
+            await makeVersions(original, styled),
+            false,
+            (id, size) =>
+              photosAddLocal(tapeId, { id, look, size, type: original.type }),
+          )
+        : await photosAdd(tapeId, data);
       edit((tapes) =>
         tapes.map((tape) =>
           tape.id === tapeId
@@ -98,7 +163,10 @@ function createActions(client: QueryClient) {
           photos: tape.photos.filter((photo) => photo.id !== id),
         })),
       );
-      send(() => photosRemove(id));
+      send(async () => {
+        await photosRemove(id);
+        await trash([id]);
+      });
     },
     restorePhoto(photo: PhotoDto, tapeId: string, position: number) {
       edit((tapes) =>
@@ -108,10 +176,34 @@ function createActions(client: QueryClient) {
             : tape,
         ),
       );
-      send(() => photosRestore(photo.id));
+      send(async () => {
+        await photosRestore(photo.id);
+        await untrash([photo.id]);
+      });
     },
-    async savePlaylist(tapeId: string, playlist: PlaylistDto) {
-      const tape = await songsSavePlaylist(tapeId, playlist);
+    /** It is a draft until the playlist is saved. */
+    addSong(tapeId: string, song: UploadSongDto) {
+      const accountId = deviceOf();
+      if (!accountId) return songsAdd(tapeId, song);
+      const { file, name, duration, peaks } = song;
+      return keep(accountId, { song: file }, true, (id, size) =>
+        songsAddLocal(tapeId, {
+          id,
+          size,
+          name,
+          duration,
+          peaks: JSON.parse(peaks) as number[],
+          type: file.type,
+        }),
+      );
+    },
+    async savePlaylist(before: TapeDto, playlist: PlaylistDto) {
+      const tape = await songsSavePlaylist(before.id, playlist);
+      const ids = playlist.songs.map((song) => song.id);
+      await untrash(ids);
+      await trash(
+        before.songs.map(({ id }) => id).filter((id) => !ids.includes(id)),
+      );
       replace(tape);
       updateMusic(tape);
     },
@@ -124,6 +216,12 @@ export function useTapes() {
   const client = useQueryClient();
   const actions = useMemo(() => createActions(client), [client]);
   const { data: tapes, error } = useTapesFindAll();
+  const { data: account } = useAccountFind();
+  const deviceId = account?.keeper === "Device" ? account.id : undefined;
+  useEffect(() => {
+    // Not important enough to bother anybody: the next visit tries again
+    if (deviceId) emptyTrash(deviceId).catch(() => {});
+  }, [deviceId]);
   // Without data there is nothing to show: the nearest error page takes over
   if (error && !tapes && !isLoggedOut(error)) throw error;
   return { tapes, ...actions };

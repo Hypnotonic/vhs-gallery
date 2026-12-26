@@ -1,9 +1,12 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsEnum, IsString, MaxLength } from 'class-validator';
-import { Look } from '../../../generated/prisma/client';
+import { Keeper, Look } from '../../../generated/prisma/client';
 import { Email, NewPassword, Text } from '../../common/fields';
 
 export class AccountDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
   @ApiProperty({ example: 'Anna' })
   name!: string;
 
@@ -12,6 +15,14 @@ export class AccountDto {
 
   @ApiProperty({ enum: Look, enumName: 'Look' })
   look!: Look;
+
+  @ApiProperty({
+    enum: Keeper,
+    enumName: 'Keeper',
+    nullable: true,
+    description: 'Where the files are kept; nothing until it is chosen',
+  })
+  keeper!: Keeper | null;
 
   @ApiProperty({ description: 'Bytes taken by photos and songs' })
   used!: number;
@@ -33,6 +44,12 @@ class AccountFields {
 }
 
 export class UpdateAccountDto extends PartialType(AccountFields) {}
+
+export class ChooseKeeperDto {
+  @ApiProperty({ enum: Keeper, enumName: 'Keeper' })
+  @IsEnum(Keeper)
+  keeper!: Keeper;
+}
 
 export class ChangePasswordDto {
   @ApiProperty()
