@@ -264,7 +264,8 @@ function LookForm({ account }: { account: AccountDto }) {
 function Space({ account }: { account: AccountDto }) {
   const { used, limit, name, keeper } = account;
   const part = Math.min(1, used / limit);
-  const wound = (share: number) => `${30 + 75 * Math.sqrt(share)}%`;
+  // A full reel still has some room in the window
+  const wound = (share: number) => `${30 + 54 * Math.sqrt(share)}%`;
   return (
     <>
       <h2>Tape left</h2>
@@ -301,8 +302,8 @@ function Space({ account }: { account: AccountDto }) {
             className="wound"
             style={{ left: "83%", height: wound(part) }}
           />
-          <span className="reel" />
-          <span className="reel" />
+          <span className="reel" style={{ left: "17%" }} />
+          <span className="reel" style={{ left: "83%" }} />
         </span>
       </div>
       <div className="plank" />

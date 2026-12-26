@@ -37,7 +37,6 @@ export const metadata: Metadata = {
   title: { default: "VHS Gallery", template: "%s — VHS Gallery" },
   description: "Your photos deserve better than a folder.",
   appleWebApp: { title: "VHS Gallery", statusBarStyle: "black" },
-  icons: { apple: "/icon-180.png" },
 };
 
 export const viewport: Viewport = {
