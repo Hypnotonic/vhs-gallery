@@ -213,7 +213,8 @@
     min-width: 0;
   }
   .tv-music .seek {
-    flex: 1 1 150px;
+    /* a long name gives way, not the bar */
+    flex: 1 0 190px;
     max-width: 260px;
   }
   .tv-music .seek input,
@@ -225,8 +226,36 @@
     );
   }
   @media (max-width: 600px) {
+    /* the name has a line of its own, the bar the whole width */
+    .tv-music {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
     .tv-music .seek {
+      flex: none;
       max-width: none;
+    }
+    .seek input {
+      height: 40px;
+    }
+    .player {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .now-playing {
+      display: contents;
+    }
+    .now-playing > div:first-child {
+      grid-area: 1 / 2;
+      min-width: 0;
+      padding-left: 6px;
+    }
+    .now-playing > span {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    .player .seek {
+      grid-area: 2 / 1 / auto / -1;
     }
   }
   .spine .note {

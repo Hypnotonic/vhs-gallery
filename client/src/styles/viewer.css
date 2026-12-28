@@ -162,6 +162,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .song-now span:last-child {
     flex: none;
@@ -289,7 +290,9 @@
     }
     .keys .cap .song-now {
       flex: none;
-      padding: 4px 0;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 0;
     }
     .keys button {
       flex: 1;
