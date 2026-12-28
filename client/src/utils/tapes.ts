@@ -1,4 +1,10 @@
-import type { Genre, Look, Sleeve, TapeDto } from "@/api/generated/model";
+import type {
+  Genre,
+  Look,
+  PhotoDto,
+  Sleeve,
+  TapeDto,
+} from "@/api/generated/model";
 
 export const GENRES: Genre[] = ["Family", "Trip", "Party", "Home", "Other"];
 
@@ -49,6 +55,10 @@ export function leastUsed<T>(options: T[], used: T[]): T {
     count(option) < count(best) ? option : best,
   );
 }
+
+/** A photo without a date of its own has the date of its tape. */
+export const dateOf = (photo: PhotoDto, tape: TapeDto) =>
+  photo.date ?? tape.date;
 
 export const newestFirst = (tapes: TapeDto[]) =>
   [...tapes].sort((a, b) => b.date.localeCompare(a.date));

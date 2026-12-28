@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DatePhotoDto,
   ErrorDto,
   LocalPhotoDto,
   MovePhotoDto,
@@ -475,6 +476,78 @@ export const usePhotosRemove = <TError = ErrorType<ErrorDto>,
         TContext
       > => {
       return useMutation(getPhotosRemoveMutationOptions(options), queryClient);
+    }
+    export const getPhotosSetDateUrl = (id: string,) => {
+
+
+
+
+  return `/photos/${id}/date`
+}
+
+/**
+ * @summary Give a photo a date of its own
+ */
+export const photosSetDate = async (id: string,
+    datePhotoDto: DatePhotoDto, options?: Parameters<typeof fetcher>[1]): Promise<void> => {
+
+  return fetcher<void>(getPhotosSetDateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(datePhotoDto)
+  }
+);}
+
+
+
+
+
+export const getPhotosSetDateMutationKey = () => ['photosSetDate'] as const;
+
+export const getPhotosSetDateMutationOptions = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosSetDate>>, TError,PhotosSetDateMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof photosSetDate>>, TError,PhotosSetDateMutationVariables, TContext> => {
+
+const mutationKey = getPhotosSetDateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof photosSetDate>>, PhotosSetDateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  photosSetDate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PhotosSetDateMutationResult = NonNullable<Awaited<ReturnType<typeof photosSetDate>>>
+    export type PhotosSetDateMutationBody = DatePhotoDto
+    export type PhotosSetDateMutationError = ErrorType<ErrorDto>
+    export type PhotosSetDateMutationVariables = {id: string;data: DatePhotoDto}
+
+    /** @summary Give a photo a date of its own */
+export const usePhotosSetDate = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosSetDate>>, TError,PhotosSetDateMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof photosSetDate>>,
+        TError,
+        PhotosSetDateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPhotosSetDateMutationOptions(options), queryClient);
     }
     export const getPhotosRestoreUrl = (id: string,) => {
 

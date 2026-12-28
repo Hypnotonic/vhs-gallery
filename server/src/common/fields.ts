@@ -3,8 +3,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsISO8601,
   IsNotEmpty,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -30,6 +32,13 @@ export const LongText = (max: number) =>
     IsString(),
     IsNotEmpty(),
     MaxLength(max),
+  );
+
+/** A day without a time. */
+export const Day = () =>
+  applyDecorators(
+    Matches(/^\d{4}-\d\d-\d\d$/, { message: 'Pick a full date.' }),
+    IsISO8601({ strict: true }, { message: 'There is no such date.' }),
   );
 
 export const Email = () =>

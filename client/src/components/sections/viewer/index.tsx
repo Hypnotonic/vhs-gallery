@@ -29,6 +29,8 @@ import {
 import { useViewerPrefs } from "@/stores/viewer";
 import { counter, stamp } from "@/utils/format";
 import { usePhotoFile } from "@/hooks/use-file";
+import { dateOf } from "@/utils/tapes";
+import { DateDialog } from "./date-dialog";
 import { SaveButton } from "./save-button";
 import { SoundPanel } from "./sound-panel";
 import { travel } from "./travel";
@@ -82,6 +84,8 @@ export function Viewer({
   const [tall, setTall] = useState(false);
   const [moved, setMoved] = useState(false);
   const [loaded, setLoaded] = useState("");
+  /** The photo whose date is being changed. */
+  const [dating, setDating] = useState<Slide>();
   const clean = useViewerPrefs((state) => state.clean);
   const { music, hiss, volume } = useViewerPrefs();
   const player = usePlayer();
@@ -260,7 +264,7 @@ export function Viewer({
               <span>{counter(at, count)}</span>
             </div>
             <div className="osd bottom">
-              <span>{stamp(tape.date)}</span>
+              <span>{stamp(dateOf(slide.photo, tape))}</span>
               <div className="pills">
                 {canHold && (
                   <button
@@ -369,12 +373,27 @@ export function Viewer({
               photo={slide.photo}
               clean={clean}
             />
+            <button
+              type="button"
+              onClick={() => {
+                // The photo must not change meanwhile
+                if (playing) pauseMusic();
+                setPlaying(false);
+                setHeld(false);
+                setDating(slide);
+              }}
+            >
+              Change date
+            </button>
             {children}
           </div>
         </div>
       </div>
       <Film />
       <Toast />
+      {dating && (
+        <DateDialog {...dating} onClose={() => setDating(undefined)} />
+      )}
     </dialog>
   );
 }

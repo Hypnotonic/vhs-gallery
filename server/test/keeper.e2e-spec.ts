@@ -70,7 +70,7 @@ describe('Where files are kept', () => {
 
     const [shown] = (await anna.get('/tapes').expect(200)).body as TapeDto[];
     expect(shown.photos).toEqual([
-      { id: picked.id, look: 'HomeVideo', local: true },
+      { id: picked.id, look: 'HomeVideo', local: true, date: null },
     ]);
     expect(shown.songs).toMatchObject([{ id: music.id, local: true }]);
     const { body } = await anna.get('/account').expect(200);

@@ -4,6 +4,7 @@ import { TapePlayer } from "@/components/sections/tape-player";
 import { Shot } from "@/components/ui/shot";
 import { Strip } from "@/components/ui/strip";
 import { counter, plural, stamp } from "@/utils/format";
+import { dateOf } from "@/utils/tapes";
 import { useFileDrop } from "./use-file-drop";
 
 interface Props {
@@ -77,7 +78,9 @@ export function Hand({ ref, screenRef, ...props }: Props) {
           <span>{count > 0 && counter(shot, count)}</span>
         </span>
         <span className="osd bottom">
-          <span>{tape && stamp(tape.date)}</span>
+          <span>
+            {tape && stamp(count ? dateOf(tape.photos[shot], tape) : tape.date)}
+          </span>
           {count > 0 && <span className="enlarge">Enlarge</span>}
         </span>
       </button>

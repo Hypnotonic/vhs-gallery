@@ -28,6 +28,12 @@
   .sound button[aria-pressed="true"] b {
     color: var(--yellow);
   }
+  .sound label:has(:disabled) {
+    opacity: 0.45;
+  }
+  .sound input:disabled {
+    cursor: default;
+  }
   .sound label {
     display: flex;
     align-items: center;

@@ -4,6 +4,7 @@ import { usePhotoFile } from "@/hooks/use-file";
 import { notify } from "@/stores/toast";
 import { stamp } from "@/utils/format";
 import { giveFile, recordScreen } from "@/utils/save-photo";
+import { dateOf } from "@/utils/tapes";
 
 interface Props {
   tape: TapeDto;
@@ -28,7 +29,7 @@ export function SaveButton({ tape, photo, number, clean }: Props) {
       if (clean) await giveFile(blob, title);
       else {
         await giveFile(
-          await recordScreen(blob, stamp(tape.date)),
+          await recordScreen(blob, stamp(dateOf(photo, tape))),
           `${title} VHS`,
         );
       }

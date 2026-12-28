@@ -7,8 +7,10 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Look } from '../../../generated/prisma/client';
+import { Day } from '../../common/fields';
 
 export class PhotoDto {
   @ApiProperty({ format: 'uuid' })
@@ -19,6 +21,14 @@ export class PhotoDto {
 
   @ApiProperty({ description: 'The files are on the device of the owner' })
   local!: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '1994-08-14',
+    description: 'Nothing means the date of the tape',
+  })
+  date!: string | null;
 }
 
 export class UploadPhotoDto {
@@ -64,6 +74,18 @@ export class LocalPhotoDto {
   @Min(1)
   @Max(100 * 1024 * 1024)
   size!: number;
+}
+
+export class DatePhotoDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '1994-08-14',
+    description: 'Nothing means the date of the tape',
+  })
+  @ValidateIf((dto: DatePhotoDto) => dto.date !== null)
+  @Day()
+  date!: string | null;
 }
 
 export class MovePhotoDto {

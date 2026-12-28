@@ -21,6 +21,7 @@ import { useTapes } from "@/hooks/use-tapes";
 import { pauseMusic, playMusic, putIn, usePlayer } from "@/stores/player";
 import { useViewerPrefs } from "@/stores/viewer";
 import { apart, plural, stamp, yearOf } from "@/utils/format";
+import { dateOf } from "@/utils/tapes";
 
 export default function Timeline() {
   const { tapes } = useTapes();
@@ -112,11 +113,14 @@ function Transport({ rolls }: { rolls: TapeDto[] }) {
   const places = useRef<{ from: number; to: number }[]>([]);
 
   const shot = Math.min(picked, slides.length - 1);
-  const { tape } = slides[shot];
+  const { photo, tape } = slides[shot];
+  const date = stamp(dateOf(photo, tape));
+  /** There is nothing to wind with one photo. */
+  const single = slides.length === 1;
   const tv = useTv({
     path: "/timeline",
     ready: true,
-    photoId: slides[shot].photo.id,
+    photoId: photo.id,
     viewer,
     onAsked(photoId) {
       const index = slides.findIndex(({ photo }) => photo.id === photoId);
@@ -264,8 +268,20 @@ function Transport({ rolls }: { rolls: TapeDto[] }) {
     return () => node.removeEventListener("wheel", onWheel);
   }, []);
 
+  /** To the next photo; two that stand one above the other are one step. */
+  function windBy(by: number) {
+    const here = centre(shot);
+    let to = shot + by;
+    while (slides[to] && Math.abs(centre(to) - here) < 2) to += by;
+    if (slides[to]) wind(centre(to));
+  }
+  /** From tape to tape, or from photo to photo when there is only one. */
   function jump(by: number) {
     setRolling(false);
+    if (rolls.length === 1) {
+      windBy(by);
+      return;
+    }
     const roll = rolls.indexOf(tape) + by;
     wind(centre(starts[Math.min(rolls.length - 1, Math.max(0, roll))]));
   }
@@ -348,8 +364,7 @@ function Transport({ rolls }: { rolls: TapeDto[] }) {
               if (!by || event.target !== track.current) return;
               event.preventDefault();
               setRolling(false);
-              const to = Math.min(slides.length - 1, Math.max(0, shot + by));
-              wind(centre(to));
+              windBy(by);
             }}
           >
             {rolls.map((item, index) => (
@@ -370,60 +385,70 @@ function Transport({ rolls }: { rolls: TapeDto[] }) {
             <i />
           </div>
           <div className="lcd">
-            <span>{stamp(tape.date)}</span>
+            <span>{date}</span>
             <span>{tape.name}</span>
           </div>
-          <div className="slide">
-            <input
-              type="range"
-              ref={seek}
-              min={0}
-              max={1000}
-              defaultValue={0}
-              aria-label="Position on the tape"
-              aria-valuetext={`${stamp(tape.date)}, ${tape.name}`}
-              onInput={(event) => {
-                setRolling(false);
-                const part = Number(event.currentTarget.value) / 1000;
-                wind(part * length(), true);
-              }}
-            />
-            <div className="years" ref={scale}>
-              {years.map(({ year, index, at }) => (
-                <button
-                  key={year}
-                  type="button"
-                  style={{ left: `${at * 100}%` }}
-                  aria-current={yearOf(tape.date) === year || undefined}
-                  onClick={() => {
+          {single ? (
+            <div className="drive single">
+              <button type="button" onClick={() => watch(0)}>
+                Watch on the TV
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="slide">
+                <input
+                  type="range"
+                  ref={seek}
+                  min={0}
+                  max={1000}
+                  defaultValue={0}
+                  aria-label="Position on the tape"
+                  aria-valuetext={`${date}, ${tape.name}`}
+                  onInput={(event) => {
                     setRolling(false);
-                    wind(centre(index));
+                    const part = Number(event.currentTarget.value) / 1000;
+                    wind(part * length(), true);
+                  }}
+                />
+                <div className="years" ref={scale}>
+                  {years.map(({ year, index, at }) => (
+                    <button
+                      key={year}
+                      type="button"
+                      style={{ left: `${at * 100}%` }}
+                      aria-current={yearOf(tape.date) === year || undefined}
+                      onClick={() => {
+                        setRolling(false);
+                        wind(centre(index));
+                      }}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="drive">
+                <button type="button" onClick={() => jump(-1)}>
+                  ◄◄ Earlier
+                </button>
+                <button
+                  type="button"
+                  className="play"
+                  onClick={() => {
+                    if (rolling) pauseMusic();
+                    else if (loadedTape) playMusic();
+                    setRolling(!rolling);
                   }}
                 >
-                  {year}
+                  {rolling ? "Pause" : "Play"}
                 </button>
-              ))}
-            </div>
-          </div>
-          <div className="drive">
-            <button type="button" onClick={() => jump(-1)}>
-              ◄◄ Earlier
-            </button>
-            <button
-              type="button"
-              className="play"
-              onClick={() => {
-                if (rolling) pauseMusic();
-                else if (loadedTape) playMusic();
-                setRolling(!rolling);
-              }}
-            >
-              {rolling ? "Pause" : "Play"}
-            </button>
-            <button type="button" onClick={() => jump(1)}>
-              Later ►►
-            </button>
-          </div>
+                <button type="button" onClick={() => jump(1)}>
+                  Later ►►
+                </button>
+              </div>
+            </>
+          )}
           <div className="spool right" ref={right} aria-hidden="true">
             <i />
           </div>
@@ -479,7 +504,7 @@ const Roll = memo(function Roll({ tape, before, first, current }: RollProps) {
                 type="button"
                 className={first + index === current ? "frame now" : "frame"}
                 data-index={first + index}
-                aria-label={`${tape.name}, ${date}, photo ${index + 1} of ${tape.photos.length}`}
+                aria-label={`${tape.name}, ${stamp(dateOf(photo, tape))}, photo ${index + 1} of ${tape.photos.length}`}
               >
                 <Shot photo={photo} version="thumb" alt="" loading="lazy" />
               </button>

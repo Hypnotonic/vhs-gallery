@@ -11,4 +11,9 @@ export interface PhotoDto {
   look: Look;
   /** The files are on the device of the owner */
   local: boolean;
+  /**
+     * Nothing means the date of the tape
+     * @nullable
+     */
+  date: string | null;
 }

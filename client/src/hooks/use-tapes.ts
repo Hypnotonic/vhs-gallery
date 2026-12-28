@@ -8,6 +8,7 @@ import {
   photosMove,
   photosRemove,
   photosRestore,
+  photosSetDate,
   songsAdd,
   songsAddLocal,
   songsSavePlaylist,
@@ -155,6 +156,18 @@ function createActions(client: QueryClient) {
     movePhoto(id: string, tapeId: string, position: number) {
       edit((tapes) => movePhoto(tapes, id, tapeId, position));
       send(() => photosMove(id, { tapeId, position }));
+    },
+    /** Nothing gives it the date of its tape again. */
+    async datePhoto(id: string, date: string | null) {
+      await photosSetDate(id, { date });
+      edit((tapes) =>
+        tapes.map((tape) => ({
+          ...tape,
+          photos: tape.photos.map((photo) =>
+            photo.id === id ? { ...photo, date } : photo,
+          ),
+        })),
+      );
     },
     removePhoto(id: string) {
       edit((tapes) =>

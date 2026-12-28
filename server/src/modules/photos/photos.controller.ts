@@ -29,6 +29,7 @@ import type { User } from '../../../generated/prisma/client';
 import { ApiErrors } from '../../common/api-docs';
 import { CurrentUser } from '../../common/auth';
 import {
+  DatePhotoDto,
   LocalPhotoDto,
   MovePhotoDto,
   PhotoDto,
@@ -112,6 +113,19 @@ export class PhotosController {
     @Body() dto: MovePhotoDto,
   ): Promise<void> {
     return this.photos.move(user.id, id, dto);
+  }
+
+  @Patch('photos/:id/date')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Give a photo a date of its own' })
+  @ApiNoContentResponse()
+  @ApiErrors(400, 401, 404)
+  setDate(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { date }: DatePhotoDto,
+  ): Promise<void> {
+    return this.photos.setDate(user.id, id, date);
   }
 
   @Delete('photos/:id')

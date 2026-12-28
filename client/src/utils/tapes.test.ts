@@ -15,6 +15,7 @@ const tape = (id: string, date: string, photos: string[]): TapeDto => ({
     id: photo,
     look: "Original",
     local: false,
+    date: null,
   })),
 });
 const order = (tapes: TapeDto[]) =>

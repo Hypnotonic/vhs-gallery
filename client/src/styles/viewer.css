@@ -10,7 +10,8 @@
     max-height: none;
     color: var(--paper);
     overflow: hidden auto;
-    touch-action: pan-x;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: contain;
   }
   .viewer::backdrop {
     background: none;
@@ -54,6 +55,8 @@
       0 30px 60px rgba(0, 0, 0, 0.6);
   }
   .tv .screen {
+    /* a swipe to the side changes the photo */
+    touch-action: pan-y;
     width: var(--w);
     border-radius: 22px / 18px;
     box-shadow: 0 0 0 10px #0e0c0b;
@@ -261,7 +264,8 @@
     }
     .tv.tall .screen {
       aspect-ratio: 3/4;
-      max-height: calc(100dvh - 476px);
+      /* the keys stay in view, what is under them scrolls */
+      max-height: 58dvh;
     }
     .tv .osd {
       font-size: 25px;

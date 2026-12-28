@@ -97,6 +97,31 @@ describe('Tapes', () => {
     expect(await photosOf(from)).toEqual([c, a, b]);
   });
 
+  it('gives a photo a date of its own', async () => {
+    const id = await h.tape(anna, 'Dates');
+    const other = await h.tape(anna, 'Other dates', '2001-01-01');
+    const photo = await h.photo(anna, id);
+    const dates = async (tape = id) =>
+      (await shelf()).find((t) => t.id === tape)?.photos.map((p) => p.date);
+    const set = (date: unknown, agent = anna) =>
+      agent.patch(`/photos/${photo}/date`).send({ date });
+
+    expect(await dates()).toEqual([null]);
+    await set('1994-08-20').expect(204);
+    expect(await dates()).toEqual(['1994-08-20']);
+    for (const bad of ['1994-02-30', '1994', '', 5, undefined]) {
+      await set(bad).expect(400);
+    }
+    await set('1990-01-01', bob).expect(404);
+    await anna
+      .patch(`/photos/${photo}`)
+      .send({ tapeId: other, position: 0 })
+      .expect(204);
+    expect(await dates(other)).toEqual(['1994-08-20']);
+    await set(null).expect(204);
+    expect(await dates(other)).toEqual([null]);
+  });
+
   it('does not lose places when photos arrive together', async () => {
     const id = await h.tape(anna, 'Together');
     await Promise.all([1, 2, 3, 4].map(() => h.photo(anna, id)));

@@ -7,7 +7,7 @@ const CONTENT = {
   photos: {
     where: { deletedAt: null },
     orderBy: { position: 'asc' },
-    select: { id: true, look: true, local: true },
+    select: { id: true, look: true, local: true, date: true },
   },
   songs: {
     where: { deletedAt: null },
@@ -25,19 +25,24 @@ const CONTENT = {
 
 type FullTape = Prisma.TapeGetPayload<{ include: typeof CONTENT }>;
 
+/** "1994-08-14" is stored as midnight UTC. */
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
 const view = (tape: FullTape): TapeDto => ({
   id: tape.id,
   name: tape.name,
   genre: tape.genre,
-  date: tape.date.toISOString().slice(0, 10),
+  date: day(tape.date),
   color: tape.color,
   sleeve: tape.sleeve,
   shuffle: tape.shuffle,
-  photos: tape.photos,
+  photos: tape.photos.map((photo) => ({
+    ...photo,
+    date: photo.date && day(photo.date),
+  })),
   songs: tape.songs,
 });
 
-/** "1994-08-14" is stored as midnight UTC. */
 const fields = <T extends UpdateTapeDto>({ date, ...rest }: T) => ({
   ...rest,
   ...(date === undefined ? {} : { date: new Date(date) }),

@@ -1,7 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsEnum, IsIn, IsISO8601, Matches } from 'class-validator';
+import { IsEnum, IsIn } from 'class-validator';
 import { Genre, Sleeve } from '../../../generated/prisma/client';
-import { Text } from '../../common/fields';
+import { Day, Text } from '../../common/fields';
 import { PhotoDto } from '../photos/photos.dto';
 import { SongDto } from '../songs/songs.dto';
 
@@ -57,8 +57,7 @@ export class CreateTapeDto {
   genre!: Genre;
 
   @ApiProperty({ example: '1994-08-14' })
-  @Matches(/^\d{4}-\d\d-\d\d$/, { message: 'Pick a full date.' })
-  @IsISO8601({ strict: true }, { message: 'There is no such date.' })
+  @Day()
   date!: string;
 
   @ApiProperty({ enum: COLORS, enumName: 'Color' })

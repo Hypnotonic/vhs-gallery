@@ -59,7 +59,7 @@ export class PhotosService {
       await this.storage.remove(`photos/${id}`);
       throw error;
     }
-    return { id, look, local: false };
+    return { id, look, local: false, date: null };
   }
 
   /** The device has saved the files already and only tells about them. */
@@ -71,7 +71,7 @@ export class PhotosService {
     await this.tapes.ensure(userId, tapeId);
     await this.space.ensure(userId, dto.size, Keeper.Device);
     await this.append({ ...dto, tapeId, local: true });
-    return { id: dto.id, look: dto.look, local: true };
+    return { id: dto.id, look: dto.look, local: true, date: null };
   }
 
   async send(
@@ -98,6 +98,18 @@ export class PhotosService {
       await this.lock(tx, [photo.tapeId, dto.tapeId]);
       await this.place(tx, id, dto.tapeId, dto.position);
       if (photo.tapeId !== dto.tapeId) await this.renumber(tx, photo.tapeId);
+    });
+  }
+
+  async setDate(
+    userId: string,
+    id: string,
+    date: string | null,
+  ): Promise<void> {
+    await this.find(userId, id, LIVE);
+    await this.prisma.photo.update({
+      where: { id },
+      data: { date: date && new Date(date) },
     });
   }
 

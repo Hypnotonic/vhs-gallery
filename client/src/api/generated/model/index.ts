@@ -10,6 +10,7 @@ export * from './changePasswordDto';
 export * from './chooseKeeperDto';
 export * from './color';
 export * from './createTapeDto';
+export * from './datePhotoDto';
 export * from './errorDto';
 export * from './forgotDto';
 export * from './genre';

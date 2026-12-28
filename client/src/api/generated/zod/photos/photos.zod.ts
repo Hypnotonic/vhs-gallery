@@ -34,3 +34,10 @@ export const PhotosMoveBody = zod.object({
   "position": zod.number().describe('Place on the tape, from 0; 0 is the cover')
 })
 
+/**
+ * @summary Give a photo a date of its own
+ */
+export const PhotosSetDateBody = zod.object({
+  "date": zod.string().nullable().describe('Nothing means the date of the tape')
+})
+

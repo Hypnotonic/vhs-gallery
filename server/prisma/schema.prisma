@@ -114,6 +114,8 @@ model Photo {
   /// The first photo is the cover
   position  Int
   look      Look      @default(Original)
+  /// Nothing means the date of the tape
+  date      DateTime? @db.Date
   /// Content type of the original file
   type      String
   /// All stored versions together, in bytes
