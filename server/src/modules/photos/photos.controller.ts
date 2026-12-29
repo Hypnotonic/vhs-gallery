@@ -34,6 +34,7 @@ import {
   MovePhotoDto,
   PhotoDto,
   UploadPhotoDto,
+  WearPhotoDto,
 } from './photos.dto';
 import { PhotosService, type Version } from './photos.service';
 
@@ -62,7 +63,7 @@ export class PhotosController {
   add(
     @CurrentUser() user: User,
     @Param('tapeId', ParseUUIDPipe) tapeId: string,
-    @Body() { look }: UploadPhotoDto,
+    @Body() { look, wear }: UploadPhotoDto,
     @UploadedFiles()
     files: { [name in 'original' | 'styled']?: Express.Multer.File[] },
   ): Promise<PhotoDto> {
@@ -70,6 +71,7 @@ export class PhotosController {
       user.id,
       tapeId,
       look,
+      wear,
       files.original?.[0].buffer,
       files.styled?.[0].buffer,
     );
@@ -126,6 +128,19 @@ export class PhotosController {
     @Body() { date }: DatePhotoDto,
   ): Promise<void> {
     return this.photos.setDate(user.id, id, date);
+  }
+
+  @Patch('photos/:id/wear')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Turn the wear of the tape up or down' })
+  @ApiNoContentResponse()
+  @ApiErrors(400, 401, 404)
+  setWear(
+    @CurrentUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { wear }: WearPhotoDto,
+  ): Promise<void> {
+    return this.photos.setWear(user.id, id, wear);
   }
 
   @Delete('photos/:id')

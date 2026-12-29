@@ -38,3 +38,4 @@ export * from './updateMemberDto';
 export * from './updateTapeDto';
 export * from './uploadPhotoDto';
 export * from './uploadSongDto';
+export * from './wearPhotoDto';

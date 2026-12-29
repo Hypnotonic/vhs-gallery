@@ -7,7 +7,14 @@ const CONTENT = {
   photos: {
     where: { deletedAt: null },
     orderBy: { position: 'asc' },
-    select: { id: true, look: true, local: true, date: true },
+    select: {
+      id: true,
+      look: true,
+      wear: true,
+      recordedWear: true,
+      local: true,
+      date: true,
+    },
   },
   songs: {
     where: { deletedAt: null },

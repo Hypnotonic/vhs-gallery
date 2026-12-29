@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAccountFind } from "@/api/generated/endpoints";
 import type { PhotoDto, SongDto } from "@/api/generated/model";
 import { fileUrl } from "@/utils/device";
+import { damageOf, drawWorn, USUAL_WEAR } from "@/utils/photos";
 import { photoUrl, songUrl, type PhotoVersion } from "@/utils/tapes";
 
 interface File {
@@ -31,14 +32,34 @@ function useFile(
   return { src: data ?? undefined, missing: data === null };
 }
 
+const NOTHING = {
+  look: "Original",
+  wear: USUAL_WEAR,
+  recordedWear: USUAL_WEAR,
+} as const;
+
 export function usePhotoFile(
   photo: PhotoDto | undefined,
   version: PhotoVersion,
 ): File {
-  // Without a look there is nothing but the clean photo
-  const stored =
-    version === "view" && photo?.look === "Original" ? "clean" : version;
-  return useFile(photo, stored, photo && photoUrl(photo.id, version));
+  const { look, wear, recordedWear } = photo ?? NOTHING;
+  const damage = damageOf(look, wear);
+  // Turned on the television since it was recorded: drawn from the clean photo
+  const turned = damage !== damageOf(look, recordedWear);
+  const drawn = version === "view" && turned && damage > 0;
+  const stored = version === "view" && (turned || !damage) ? "clean" : version;
+  const file = useFile(photo, stored, photo && photoUrl(photo.id, stored));
+  const { data, isError } = useQuery({
+    queryKey: ["worn", photo?.id, look, wear, file.src],
+    queryFn: () => drawWorn(file.src ?? "", look, wear),
+    enabled: drawn && !!file.src,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    networkMode: "always",
+  });
+  return drawn && !file.missing && !isError
+    ? { src: data, missing: false }
+    : file;
 }
 
 export const useSongFile = (song: SongDto | undefined): File =>

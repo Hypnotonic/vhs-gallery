@@ -14,6 +14,8 @@ const tape = (id: string, date: string, photos: string[]): TapeDto => ({
   photos: photos.map((photo) => ({
     id: photo,
     look: "Original",
+    wear: 50,
+    recordedWear: 50,
     local: false,
     date: null,
   })),

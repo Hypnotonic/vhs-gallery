@@ -9,6 +9,7 @@ import {
   photosRemove,
   photosRestore,
   photosSetDate,
+  photosSetWear,
   songsAdd,
   songsAddLocal,
   songsSavePlaylist,
@@ -135,14 +136,20 @@ function createActions(client: QueryClient) {
     },
     async addPhoto(tapeId: string, data: UploadPhotoDto) {
       const accountId = deviceOf();
-      const { original, styled, look } = data;
+      const { original, styled, look, wear } = data;
       const photo = accountId
         ? await keep(
             accountId,
             await makeVersions(original, styled),
             false,
             (id, size) =>
-              photosAddLocal(tapeId, { id, look, size, type: original.type }),
+              photosAddLocal(tapeId, {
+                id,
+                look,
+                wear,
+                size,
+                type: original.type,
+              }),
           )
         : await photosAdd(tapeId, data);
       edit((tapes) =>
@@ -168,6 +175,17 @@ function createActions(client: QueryClient) {
           ),
         })),
       );
+    },
+    wearPhoto(id: string, wear: number) {
+      edit((tapes) =>
+        tapes.map((tape) => ({
+          ...tape,
+          photos: tape.photos.map((photo) =>
+            photo.id === id ? { ...photo, wear } : photo,
+          ),
+        })),
+      );
+      send(() => photosSetWear(id, { wear }));
     },
     removePhoto(id: string) {
       edit((tapes) =>

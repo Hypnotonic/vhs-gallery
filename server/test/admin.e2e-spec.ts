@@ -99,6 +99,7 @@ describe('Administration', () => {
     await mila
       .post(`/tapes/${tape}/photos`)
       .field('look', 'Original')
+      .field('wear', 50)
       .attach('original', await picture(), 'a.jpg')
       .expect(413);
   });

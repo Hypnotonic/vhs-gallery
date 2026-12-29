@@ -18,6 +18,7 @@ describe('Where files are kept', () => {
   const photo = (part: object = {}) => ({
     id: randomUUID(),
     look: 'HomeVideo',
+    wear: 30,
     type: 'image/jpeg',
     size: 1000,
     ...part,
@@ -70,7 +71,14 @@ describe('Where files are kept', () => {
 
     const [shown] = (await anna.get('/tapes').expect(200)).body as TapeDto[];
     expect(shown.photos).toEqual([
-      { id: picked.id, look: 'HomeVideo', local: true, date: null },
+      {
+        id: picked.id,
+        look: 'HomeVideo',
+        wear: 30,
+        recordedWear: 30,
+        local: true,
+        date: null,
+      },
     ]);
     expect(shown.songs).toMatchObject([{ id: music.id, local: true }]);
     const { body } = await anna.get('/account').expect(200);
@@ -87,6 +95,7 @@ describe('Where files are kept', () => {
     await anna
       .post(`/tapes/${tape}/photos`)
       .field('look', 'Original')
+      .field('wear', 50)
       .attach('original', await picture(), 'a.jpg')
       .expect(409);
     const url = `/tapes/${tape}/photos/local`;

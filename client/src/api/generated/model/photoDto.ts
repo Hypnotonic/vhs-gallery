@@ -9,6 +9,14 @@ import type { Look } from './look';
 export interface PhotoDto {
   id: string;
   look: Look;
+  /**
+     * How worn it looks
+     * @minimum 0
+     * @maximum 100
+     */
+  wear: number;
+  /** The wear that the stored view has */
+  recordedWear: number;
   /** The files are on the device of the owner */
   local: boolean;
   /**

@@ -10,18 +10,30 @@ import * as zod from 'zod';
 /**
  * @summary Record one photo at the end of the tape
  */
+export const photosAddBodyWearMin = 0;
+export const photosAddBodyWearMax = 100;
+
+
+
 export const PhotosAddBody = zod.object({
   "original": zod.instanceof(Blob),
   "styled": zod.instanceof(Blob).optional(),
-  "look": zod.enum(['Original', 'HomeVideo', 'WornTape'])
+  "look": zod.enum(['Original', 'HomeVideo', 'WornTape']),
+  "wear": zod.number().min(photosAddBodyWearMin).max(photosAddBodyWearMax).describe('How strong the look is; always 0 for Original')
 })
 
 /**
  * @summary Record a photo whose files stay on the device
  */
+export const photosAddLocalBodyWearMin = 0;
+export const photosAddLocalBodyWearMax = 100;
+
+
+
 export const PhotosAddLocalBody = zod.object({
   "id": zod.uuid().describe('The name of the files there'),
   "look": zod.enum(['Original', 'HomeVideo', 'WornTape']),
+  "wear": zod.number().min(photosAddLocalBodyWearMin).max(photosAddLocalBodyWearMax).describe('How worn it looks'),
   "type": zod.string(),
   "size": zod.number().describe('All stored versions together, in bytes')
 })
@@ -39,5 +51,17 @@ export const PhotosMoveBody = zod.object({
  */
 export const PhotosSetDateBody = zod.object({
   "date": zod.string().nullable().describe('Nothing means the date of the tape')
+})
+
+/**
+ * @summary Turn the wear of the tape up or down
+ */
+export const photosSetWearBodyWearMin = 0;
+export const photosSetWearBodyWearMax = 100;
+
+
+
+export const PhotosSetWearBody = zod.object({
+  "wear": zod.number().min(photosSetWearBodyWearMin).max(photosSetWearBodyWearMax).describe('How worn it looks')
 })
 

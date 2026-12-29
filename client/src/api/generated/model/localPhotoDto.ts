@@ -10,6 +10,12 @@ export interface LocalPhotoDto {
   /** The name of the files there */
   id: string;
   look: Look;
+  /**
+     * How worn it looks
+     * @minimum 0
+     * @maximum 100
+     */
+  wear: number;
   type: string;
   /** All stored versions together, in bytes */
   size: number;

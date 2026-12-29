@@ -29,7 +29,8 @@ import type {
   LocalPhotoDto,
   MovePhotoDto,
   PhotoDto,
-  UploadPhotoDto
+  UploadPhotoDto,
+  WearPhotoDto
 } from '../../model';
 
 import { fetcher } from '../../../fetcher';
@@ -94,6 +95,7 @@ if(uploadPhotoDto.styled !== undefined) {
  formData.append(`styled`, uploadPhotoDto.styled);
  }
 formData.append(`look`, uploadPhotoDto.look);
+formData.append(`wear`, uploadPhotoDto.wear.toString())
 
   return fetcher<PhotoDto>(getPhotosAddUrl(tapeId),
   {
@@ -548,6 +550,78 @@ export const usePhotosSetDate = <TError = ErrorType<ErrorDto>,
         TContext
       > => {
       return useMutation(getPhotosSetDateMutationOptions(options), queryClient);
+    }
+    export const getPhotosSetWearUrl = (id: string,) => {
+
+
+
+
+  return `/photos/${id}/wear`
+}
+
+/**
+ * @summary Turn the wear of the tape up or down
+ */
+export const photosSetWear = async (id: string,
+    wearPhotoDto: WearPhotoDto, options?: Parameters<typeof fetcher>[1]): Promise<void> => {
+
+  return fetcher<void>(getPhotosSetWearUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(wearPhotoDto)
+  }
+);}
+
+
+
+
+
+export const getPhotosSetWearMutationKey = () => ['photosSetWear'] as const;
+
+export const getPhotosSetWearMutationOptions = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosSetWear>>, TError,PhotosSetWearMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof photosSetWear>>, TError,PhotosSetWearMutationVariables, TContext> => {
+
+const mutationKey = getPhotosSetWearMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof photosSetWear>>, PhotosSetWearMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  photosSetWear(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PhotosSetWearMutationResult = NonNullable<Awaited<ReturnType<typeof photosSetWear>>>
+    export type PhotosSetWearMutationBody = WearPhotoDto
+    export type PhotosSetWearMutationError = ErrorType<ErrorDto>
+    export type PhotosSetWearMutationVariables = {id: string;data: WearPhotoDto}
+
+    /** @summary Turn the wear of the tape up or down */
+export const usePhotosSetWear = <TError = ErrorType<ErrorDto>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosSetWear>>, TError,PhotosSetWearMutationVariables, TContext>, request?: SecondParameter<typeof fetcher>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof photosSetWear>>,
+        TError,
+        PhotosSetWearMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPhotosSetWearMutationOptions(options), queryClient);
     }
     export const getPhotosRestoreUrl = (id: string,) => {
 

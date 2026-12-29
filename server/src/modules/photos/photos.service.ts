@@ -17,6 +17,11 @@ export type Version = 'original' | 'view' | 'clean' | 'thumb';
 
 type Tx = Prisma.TransactionClient;
 const LIVE = { deletedAt: null };
+const USUAL_WEAR = 50;
+
+/** Without a look the stored view is the photo itself: nothing is worn. */
+const recorded = ({ look, wear }: { look: Look; wear: number }) =>
+  look === Look.Original ? USUAL_WEAR : wear;
 
 @Injectable()
 export class PhotosService {
@@ -31,6 +36,7 @@ export class PhotosService {
     userId: string,
     tapeId: string,
     look: Look,
+    wear: number,
     original?: Buffer,
     lookFile?: Buffer,
   ): Promise<PhotoDto> {
@@ -54,12 +60,19 @@ export class PhotosService {
       for (const [version, data] of Object.entries(files)) {
         await this.storage.save(`photos/${id}/${version}`, data);
       }
-      await this.append({ id, tapeId, look, type, size });
+      await this.append({ id, tapeId, look, wear, type, size });
     } catch (error) {
       await this.storage.remove(`photos/${id}`);
       throw error;
     }
-    return { id, look, local: false, date: null };
+    return {
+      id,
+      look,
+      wear,
+      recordedWear: recorded({ look, wear }),
+      local: false,
+      date: null,
+    };
   }
 
   /** The device has saved the files already and only tells about them. */
@@ -70,8 +83,16 @@ export class PhotosService {
   ): Promise<PhotoDto> {
     await this.tapes.ensure(userId, tapeId);
     await this.space.ensure(userId, dto.size, Keeper.Device);
+    const { id, look, wear } = dto;
     await this.append({ ...dto, tapeId, local: true });
-    return { id: dto.id, look: dto.look, local: true, date: null };
+    return {
+      id,
+      look,
+      wear,
+      recordedWear: recorded({ look, wear }),
+      local: true,
+      date: null,
+    };
   }
 
   async send(
@@ -113,6 +134,12 @@ export class PhotosService {
     });
   }
 
+  /** The files stay as they are: the site draws the wear by itself. */
+  async setWear(userId: string, id: string, wear: number): Promise<void> {
+    await this.find(userId, id, LIVE);
+    await this.prisma.photo.update({ where: { id }, data: { wear } });
+  }
+
   async remove(userId: string, id: string): Promise<void> {
     const { tapeId } = await this.find(userId, id, LIVE);
     await this.prisma.$transaction(async (tx) => {
@@ -136,12 +163,22 @@ export class PhotosService {
   }
 
   /** At the end of the tape. */
-  private append(data: Omit<Prisma.PhotoUncheckedCreateInput, 'position'>) {
+  private append(
+    data: Omit<
+      Prisma.PhotoUncheckedCreateInput,
+      'position' | 'recordedWear'
+    > & {
+      look: Look;
+      wear: number;
+    },
+  ) {
     const { tapeId } = data;
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx, [tapeId]);
       const position = await tx.photo.count({ where: { tapeId, ...LIVE } });
-      await tx.photo.create({ data: { ...data, position } });
+      await tx.photo.create({
+        data: { ...data, recordedWear: recorded(data), position },
+      });
     });
   }
 

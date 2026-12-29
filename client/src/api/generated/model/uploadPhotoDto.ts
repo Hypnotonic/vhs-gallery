@@ -12,4 +12,10 @@ export interface UploadPhotoDto {
   /** A JPG with the look on it; needed for every look but Original */
   styled?: Blob | File;
   look: Look;
+  /**
+     * How strong the look is; always 0 for Original
+     * @minimum 0
+     * @maximum 100
+     */
+  wear: number;
 }

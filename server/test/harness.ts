@@ -89,6 +89,7 @@ export class Harness {
     const { body } = await agent
       .post(`/tapes/${tape}/photos`)
       .field('look', 'Original')
+      .field('wear', 50)
       .attach('original', await picture(), 'a.jpg')
       .expect(201);
     return (body as { id: string }).id;

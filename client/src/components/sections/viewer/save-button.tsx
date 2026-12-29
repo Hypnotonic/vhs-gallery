@@ -3,6 +3,7 @@ import type { PhotoDto, TapeDto } from "@/api/generated/model";
 import { usePhotoFile } from "@/hooks/use-file";
 import { notify } from "@/stores/toast";
 import { stamp } from "@/utils/format";
+import { filmOf } from "@/utils/photos";
 import { giveFile, recordScreen } from "@/utils/save-photo";
 import { dateOf } from "@/utils/tapes";
 
@@ -29,7 +30,11 @@ export function SaveButton({ tape, photo, number, clean }: Props) {
       if (clean) await giveFile(blob, title);
       else {
         await giveFile(
-          await recordScreen(blob, stamp(dateOf(photo, tape))),
+          await recordScreen(
+            blob,
+            stamp(dateOf(photo, tape)),
+            filmOf(photo.wear),
+          ),
           `${title} VHS`,
         );
       }

@@ -2,9 +2,13 @@ import { openPhoto, toJpeg } from "./photos";
 
 /**
  * The photo the way the television shows it: faded colors, scanlines, dark
- * corners, grain and the captions of the recorder.
+ * corners, grain and the captions of the recorder. `film` is how much of it.
  */
-export async function recordScreen(photo: Blob, date: string): Promise<Blob> {
+export async function recordScreen(
+  photo: Blob,
+  date: string,
+  film: number,
+): Promise<Blob> {
   const image = await openPhoto(photo);
   const { naturalWidth: w, naturalHeight: h } = image;
   const canvas = document.createElement("canvas");
@@ -19,15 +23,18 @@ export async function recordScreen(photo: Blob, date: string): Promise<Blob> {
   const { data } = picture;
   const line = Math.max(1, Math.round(Math.max(w, h) / 1100));
   for (let y = 0; y < h; y++) {
-    const dim = y % (line * 3) < line ? 0.82 : 1;
+    const dim = y % (line * 3) < line ? 1 - 0.18 * film : 1;
     for (let i = y * w * 4; i < (y + 1) * w * 4; i += 4) {
       const grey = data[i] * 0.21 + data[i + 1] * 0.72 + data[i + 2] * 0.07;
-      const grain = (Math.random() - 0.5) * 14;
+      const grain = (Math.random() - 0.5) * 14 * film;
       const tone = (value: number) =>
-        ((grey + (value - grey) * 0.86 - 128) * 1.05 + 128 + grain) * dim;
-      data[i] = tone(data[i]) * 1.03;
+        ((grey + (value - grey) * (1 - 0.14 * film) - 128) * (1 + 0.05 * film) +
+          128 +
+          grain) *
+        dim;
+      data[i] = tone(data[i]) * (1 + 0.03 * film);
       data[i + 1] = tone(data[i + 1]);
-      data[i + 2] = tone(data[i + 2]) * 0.94;
+      data[i + 2] = tone(data[i + 2]) * (1 - 0.06 * film);
     }
   }
   context.putImageData(picture, 0, 0);
@@ -37,7 +44,7 @@ export async function recordScreen(photo: Blob, date: string): Promise<Blob> {
   context.scale(w / 2, h / 2);
   const corners = context.createRadialGradient(0, 0, 0.82, 0, 0, Math.SQRT2);
   corners.addColorStop(0, "rgba(0,0,0,0)");
-  corners.addColorStop(1, "rgba(0,0,0,.5)");
+  corners.addColorStop(1, `rgba(0,0,0,${0.5 * film})`);
   context.fillStyle = corners;
   context.fillRect(-1, -1, 2, 2);
   context.restore();

@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsEnum,
   IsIn,
@@ -18,6 +19,12 @@ export class PhotoDto {
 
   @ApiProperty({ enum: Look, enumName: 'Look' })
   look!: Look;
+
+  @ApiProperty({ minimum: 0, maximum: 100, description: 'How worn it looks' })
+  wear!: number;
+
+  @ApiProperty({ description: 'The wear that the stored view has' })
+  recordedWear!: number;
 
   @ApiProperty({ description: 'The files are on the device of the owner' })
   local!: boolean;
@@ -53,6 +60,17 @@ export class UploadPhotoDto {
   @ApiProperty({ enum: Look, enumName: 'Look' })
   @IsEnum(Look)
   look!: Look;
+
+  @ApiProperty({
+    minimum: 0,
+    maximum: 100,
+    description: 'How worn it looks; 50 is usual',
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  wear!: number;
 }
 
 /** A photo that stays on the device: only what has to be remembered. */
@@ -64,6 +82,12 @@ export class LocalPhotoDto {
   @ApiProperty({ enum: Look, enumName: 'Look' })
   @IsEnum(Look)
   look!: Look;
+
+  @ApiProperty({ minimum: 0, maximum: 100, description: 'How worn it looks' })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  wear!: number;
 
   @ApiProperty({ example: 'image/jpeg' })
   @IsIn(['image/jpeg', 'image/png', 'image/webp'])
@@ -86,6 +110,14 @@ export class DatePhotoDto {
   @ValidateIf((dto: DatePhotoDto) => dto.date !== null)
   @Day()
   date!: string | null;
+}
+
+export class WearPhotoDto {
+  @ApiProperty({ minimum: 0, maximum: 100, description: 'How worn it looks' })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  wear!: number;
 }
 
 export class MovePhotoDto {

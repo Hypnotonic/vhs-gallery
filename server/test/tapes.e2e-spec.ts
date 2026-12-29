@@ -122,6 +122,26 @@ describe('Tapes', () => {
     expect(await dates(other)).toEqual([null]);
   });
 
+  it('remembers how worn a photo looks', async () => {
+    const id = await h.tape(anna, 'Wear');
+    const photo = await h.photo(anna, id);
+    const wear = async () => {
+      const found = (await shelf()).find((t) => t.id === id)?.photos[0];
+      return [found?.wear, found?.recordedWear];
+    };
+    const set = (value: unknown, agent = anna) =>
+      agent.patch(`/photos/${photo}/wear`).send({ wear: value });
+
+    expect(await wear()).toEqual([50, 50]);
+    await set(80).expect(204);
+    expect(await wear()).toEqual([80, 50]);
+    for (const bad of [-1, 101, 1.5, 'much', null, undefined]) {
+      await set(bad).expect(400);
+    }
+    await set(10, bob).expect(404);
+    expect(await wear()).toEqual([80, 50]);
+  });
+
   it('does not lose places when photos arrive together', async () => {
     const id = await h.tape(anna, 'Together');
     await Promise.all([1, 2, 3, 4].map(() => h.photo(anna, id)));
@@ -136,11 +156,13 @@ describe('Tapes', () => {
       anna
         .post(`/tapes/${id}/photos`)
         .field('look', 'WornTape')
+        .field('wear', 70)
         .attach('original', original, 'a.jpg');
     await post().expect(400);
     const { body } = await post()
       .attach('styled', await picture(90, 90), 'b.jpg')
       .expect(201);
+    expect(body).toMatchObject({ wear: 70, recordedWear: 70 });
     const { id: photo } = body as { id: string };
 
     const file = await anna.get(`/photos/${photo}/original`).expect(200);
@@ -162,6 +184,7 @@ describe('Tapes', () => {
       anna
         .post(`/tapes/${id}/photos`)
         .field('look', 'Original')
+        .field('wear', 50)
         .attach('original', data, 'a.jpg');
     await send(Buffer.from('<svg onload="alert(1)"/>          ')).expect(400);
     await send((await picture()).subarray(0, 60)).expect(400);

@@ -26,15 +26,19 @@ import {
   usePlayer,
   useSongTime,
 } from "@/stores/player";
+import { Wear } from "@/components/ui/wear";
+import { WornPhoto } from "@/components/ui/worn-photo";
 import { useViewerPrefs } from "@/stores/viewer";
 import { counter, stamp } from "@/utils/format";
 import { usePhotoFile } from "@/hooks/use-file";
+import { filmOf } from "@/utils/photos";
 import { dateOf } from "@/utils/tapes";
 import { DateDialog } from "./date-dialog";
 import { SaveButton } from "./save-button";
 import { SoundPanel } from "./sound-panel";
 import { travel } from "./travel";
 import { useHiss } from "./use-hiss";
+import { useKnob } from "./use-knob";
 
 export interface Slide {
   photo: PhotoDto;
@@ -99,6 +103,13 @@ export function Viewer({
   const songs = player.order.length;
   const version = clean ? "clean" : "view";
   const { src, missing } = usePhotoFile(slide?.photo, version);
+  const { src: cleanSrc } = usePhotoFile(slide?.photo, "clean");
+  const { wear, turn, turned } = useKnob(slide?.photo);
+  // Until the photo itself is drawn with the new wear
+  const live =
+    !clean &&
+    turned?.id === slide?.photo.id &&
+    (wear !== slide?.photo.wear || loaded !== src);
   const following = slides.at((at + 1) % (count || 1));
   const { src: nextSrc } = usePhotoFile(following?.photo, version);
 
@@ -176,7 +187,7 @@ export function Viewer({
     if (!playing || held || !ready) return;
     const timer = setTimeout(advance, SLIDE_MS);
     return () => clearTimeout(timer);
-  }, [playing, held, ready, at]);
+  }, [playing, held, ready, at, turned]);
 
   useEffect(() => {
     if (playing && nextSrc) new Image().src = nextSrc;
@@ -203,6 +214,7 @@ export function Viewer({
     <dialog
       ref={dialog}
       className={clean ? "viewer clean" : "viewer"}
+      style={{ "--film": filmOf(wear) }}
       aria-label={tape.name}
       onCancel={(event) => {
         event.preventDefault();
@@ -257,6 +269,14 @@ export function Viewer({
               }}
               onError={() => setLoaded(src ?? "")}
             />
+            {live && (
+              <WornPhoto
+                source={cleanSrc}
+                look={slide.photo.look}
+                wear={wear}
+                aria-hidden="true"
+              />
+            )}
             {/* A new key replays the static */}
             <div key={at} className={moved ? "fuzz soft" : "fuzz"} />
             <div className="osd top">
@@ -286,6 +306,13 @@ export function Viewer({
               </div>
             </div>
           </div>
+          <Wear
+            value={clean ? 0 : wear}
+            onChange={(next) => {
+              if (clean) useViewerPrefs.setState({ clean: false });
+              turn(next);
+            }}
+          />
           <div className="keys">
             <div className="cap">
               <h2>{tape.name}</h2>

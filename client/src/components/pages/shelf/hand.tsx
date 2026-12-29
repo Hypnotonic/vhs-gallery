@@ -4,6 +4,7 @@ import { TapePlayer } from "@/components/sections/tape-player";
 import { Shot } from "@/components/ui/shot";
 import { Strip } from "@/components/ui/strip";
 import { counter, plural, stamp } from "@/utils/format";
+import { filmOf, USUAL_WEAR } from "@/utils/photos";
 import { dateOf } from "@/utils/tapes";
 import { useFileDrop } from "./use-file-drop";
 
@@ -56,6 +57,7 @@ export function Hand({ ref, screenRef, ...props }: Props) {
     >
       <button
         className="screen"
+        style={{ "--film": filmOf(tape?.photos[shot]?.wear ?? USUAL_WEAR) }}
         type="button"
         ref={screenRef}
         disabled={!count}

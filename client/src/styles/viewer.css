@@ -1,8 +1,11 @@
 .app {
   /* ---------- the big television: the card screen grows into it ---------- */
   .viewer .grain {
-    opacity: 0.045;
+    opacity: calc(0.045 * var(--film, 1));
   } /* keep the photos clean */
+  .viewer .scan {
+    opacity: var(--film, 1);
+  }
   .viewer {
     width: 100%;
     height: 100dvh;
@@ -36,7 +39,7 @@
     padding: 18px 0;
   }
   .tv {
-    --w: max(260px, min(100vw - 110px, (100dvh - 260px) * 4 / 3, 1240px));
+    --w: max(260px, min(100vw - 110px, (100dvh - 308px) * 4 / 3, 1240px));
     flex: none;
     padding: 18px 18px 0;
     border-radius: 16px 16px 10px 10px;
@@ -63,6 +66,20 @@
   }
   .tv .screen img {
     object-fit: contain;
+  }
+  /* the photo while the knob turns, exactly over the one under it */
+  .tv .screen canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .tv .wear {
+    width: var(--w);
+    padding: 22px 0 0;
+    background: none;
+    box-shadow: none;
   }
   .tv .osd {
     font-size: 32px;
@@ -134,7 +151,7 @@
     align-items: center;
     gap: 8px;
     width: var(--w);
-    padding: 26px 0 18px;
+    padding: 14px 0 18px;
   }
   .cap {
     flex: 1;
@@ -281,7 +298,7 @@
     }
     .keys {
       flex-wrap: wrap;
-      padding-top: 18px;
+      padding-top: 10px;
     }
     .keys h2,
     .cap {
